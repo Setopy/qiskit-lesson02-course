@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measuring Joint Systems</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #f1efe9; --ink: #1c1d21; --muted: #5d6068; --rule: #d9d5cc;
+    --keep: #0f766e; --keep-soft: #d5efeb;      /* teal: outcome 0 / kept part / Π0 */
+    --other: #b45309; --other-soft: #f8e5cf;    /* amber: outcome 1 / Π1 */
+    --gate: #2557c7; --gate-soft: #e3eafb;      /* blue: gates and given state */
+    --faint: #b8b4aa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+      --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+      --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+    --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+    --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font: 600 1.9rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 0 6px; }
+  h2 { font: 600 1.35rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 44px 0 10px;
+       padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font: 600 1.08rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 26px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  p, li { overflow-wrap: anywhere; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--panel);
+         padding: 1px 4px; border-radius: 4px; }
+  .box { background: var(--panel); border-left: 4px solid var(--gate); padding: 10px 14px; margin: 16px 0;
+         border-radius: 0 6px 6px 0; }
+  .box.keep { border-left-color: var(--keep); }
+  .box.other { border-left-color: var(--other); }
+  .takeaway { font-style: italic; }
+  .math-scroll { overflow-x: auto; overflow-y: hidden; }
+  figure { margin: 20px 0; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .tbl { overflow-x: auto; }
+  details { background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-top: 14px; }
+  summary { cursor: pointer; font: 600 1rem system-ui, -apple-system, sans-serif; }
+  ol.steps li, ul li { margin: 4px 0; }
+  /* SVG classes: colours come from the tokens above */
+  .s-ink { fill: var(--ink); } .s-muted { fill: var(--muted); }
+  .s-keep { fill: var(--keep); } .s-other { fill: var(--other); } .s-gate { fill: var(--gate); }
+  .f-bg { fill: var(--bg); } .f-panel { fill: var(--panel); }
+  .f-keep-soft { fill: var(--keep-soft); } .f-other-soft { fill: var(--other-soft); } .f-gate-soft { fill: var(--gate-soft); }
+  .l-ink { stroke: var(--ink); fill: none; } .l-faint { stroke: var(--faint); fill: none; }
+  .l-keep { stroke: var(--keep); fill: none; } .l-other { stroke: var(--other); fill: none; }
+  .l-gate { stroke: var(--gate); fill: none; } .l-muted { stroke: var(--muted); fill: none; }
+  .t { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .ts { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  /* ---------- paced steps ---------- */
+  section.step { margin-top: 44px; padding-top: 10px; border-top: 2px solid var(--rule); }
+  section.step > h2 { border-top: 0; margin-top: 4px; padding-top: 0; }
+  .part { font: 600 0.78rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.06em;
+          text-transform: uppercase; color: var(--muted); margin: 28px 0 4px; }
+  .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+              font: 600 0.9rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .dots { display: none; flex-wrap: wrap; gap: 2px; }
+  .dot { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
+         display: inline-flex; align-items: center; justify-content: center; }
+  .dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+                 border: 2px solid var(--faint); background: transparent; }
+  .dot.final::before { border-radius: 3px; }
+  .dot.is-open::before { border-color: var(--keep); background: var(--keep-soft); }
+  .dot.is-here::before { border-color: var(--keep); background: var(--keep); }
+  .dot:disabled { cursor: default; }
+  .dot:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; border-radius: 4px; }
+  .checkpoint { background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--other);
+                border-radius: 0 8px 8px 0; padding: 4px 16px 14px; margin: 30px 0 10px; }
+  .checkpoint > h3 { margin-top: 14px; }
+  .checkpoint details { background: var(--bg); }
+  .cp-controls { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px;
+                 font: 0.95rem system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cp-input { width: 9.5em; font: 1rem ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 5px 8px;
+              background: var(--bg); color: var(--ink); border: 1px solid var(--faint); border-radius: 6px; }
+  .btn { font: 600 0.92rem system-ui, -apple-system, "Segoe UI", sans-serif; padding: 6px 12px; border-radius: 6px;
+         border: 1px solid var(--gate); background: var(--gate-soft); color: var(--ink); cursor: pointer; }
+  .btn.quiet { background: transparent; border-color: var(--faint); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn:focus-visible, .cp-input:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; }
+  .cp-feedback { min-height: 1.2em; margin: 6px 0 0; font: 0.95rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-feedback.ok { color: var(--keep); } .cp-feedback.no { color: var(--other); }
+  .stepnav { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+             margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .nav-status { flex: 1 1 200px; color: var(--muted); font: 0.9rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .paced-only { display: none; }
+  .paced .paced-only { display: block; }
+  .paced .dots { display: inline-flex; }
+  .paced .cp-controls, .paced .stepnav { display: flex; }
+  .paced section.step { display: none; border-top: 0; margin-top: 28px; }
+  .paced section.step.is-current { display: block; }
+</style>
+<style>mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container:not([display="true"]){display:inline-block;vertical-align:middle}mjx-assistive-mml{max-width:100%!important}</style>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<h1>Sitting 2: Measuring and operating on probabilistic states of multiple systems</h1>
+<p class="sub">Lesson 02 (Watrous), “Classical information”: the sections “Measurements of probabilistic states”, “Operations on probabilistic states”, “Independent operations”, “Tensor products of matrices” and “Independent operations (continued)”. Includes the two “Operation” boxes from the source, redrawn with their input/output maps.</p>
+
+<div class="box">
+  <strong>Where we stopped.</strong> Sitting 1 put two systems \(\mathsf{X}\) and \(\mathsf{Y}\) together into one compound system \((\mathsf{X},\mathsf{Y})\): its classical states are the pairs \((a,b)\in\Sigma\times\Gamma\), a probabilistic state is one probability vector indexed by those pairs, and independence means the vector is a tensor product \(|\phi\rangle\otimes|\psi\rangle\).
+  We described joint states but never <em>did</em> anything to them. This sitting measures them (all at once, or one system only) and operates on them (jointly, or independently).
+</div>
+
+<h3>Where we are going</h3>
+<p>One question runs through the sitting: <em>once two systems are treated as one, what happens when we look at only part of it, or act on only part of it?</em> We take it in five steps, one idea each:</p>
+<ol class="steps">
+  <li><strong>Measuring all the systems.</strong> The compound system is just one bigger system, so its outcome probabilities are read straight off the joint vector.</li>
+  <li><strong>Measuring only X: marginal and conditional.</strong> Sum over \(b\) to get \(\Pr(\mathsf{X}=a)\); divide by it to get what is left for \(\mathsf{Y}\).</li>
+  <li><strong>Operations on the joint system.</strong> A stochastic \(4\times4\) matrix acting on the joint vector; the controlled-NOT and a random-copy operation as examples.</li>
+  <li><strong>Tensor products of matrices.</strong> The block form of \(M\otimes N\) and the rule \((M\otimes N)(u\otimes v) = Mu\otimes Nv\).</li>
+  <li><strong>Independent operations are tensor products.</strong> Acting on each system separately gives \(M\otimes N\); the controlled-NOT is not of that form, and we learn how to test for it.</li>
+</ol>
+
+<h3>What we need from earlier sittings</h3>
+<ul>
+  <li>A <strong>probability vector</strong> is a column of nonnegative numbers that add to 1, one entry per classical state. We write it with kets: \(\sum_a p_a|a\rangle\), where \(|a\rangle\) is the standard basis column with a 1 in position \(a\).</li>
+  <li>A <strong>stochastic matrix</strong> (Lesson 1) has nonnegative entries and every column adds to 1. Column \(b\) lists where the input \(b\) goes; entry \((a,b)\) is the probability of output \(a\) given input \(b\). It acts on a probability vector by ordinary matrix multiplication.</li>
+  <li><strong>Ordering.</strong> For two bits the pairs are listed \(00, 01, 10, 11\): \(\mathsf{X}\) is the left symbol, \(\mathsf{Y}\) the right, and the pair \(ab\) sits at position \(2a+b\) (counting from 0). In general, pairs are listed in dictionary order: first by \(a\), then by \(b\).</li>
+  <li><strong>Tensor product of vectors:</strong> \(|\phi\rangle\otimes|\psi\rangle\) has entry \(\phi_a\psi_b\) at position \(ab\). For example \((0.6, 0.4)\otimes(0.3, 0.7) = (0.18, 0.42, 0.12, 0.28)\).</li>
+</ul>
+
+<div class="box keep paced-only">
+  <strong>How this page works.</strong> You see one step at a time. Each step ends with a checkpoint: predict the answer, then type it and press <em>Check</em> (or work it on paper and press <em>I've tried it</em>). That opens the next step. The working stays folded until you open it. You can go back to any earlier step with <em>Back</em> or the dots.
+</div>
+
+<!-- ======================================================= -->
+<section class="step" id="step-1" aria-labelledby="h-step-1">
+<div class="progress"><span class="plabel">Step 1 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-1" tabindex="-1">Step 1: Measuring all the systems</h2>
+
+<p class="part">Intuition</p>
+<p>Nothing new is needed. Two bits taken together are one system with four classical states, \(00, 01, 10, 11\). Looking at both bits is the same as looking at that one system: you see one of its four states, with the probability the joint vector assigns to it. After looking, you know the state for certain, so the vector becomes the basis vector of what you saw.</p>
+
+<p class="part">The concrete case</p>
+<p>The source's example: two bits in the probabilistic state \(\tfrac12|00\rangle + \tfrac12|11\rangle\). The bits are perfectly correlated: they are equal, but which value they share is a fair coin.</p>
+
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-label="Bar chart of the joint vector one half on 00 and one half on 11, with index labels 0 to 3; measuring both bits gives 00 with probability one half and new state 1 0 0 0, or 11 with probability one half and new state 0 0 0 1">
+  <text x="20" y="26" class="ts s-ink" font-size="15" font-weight="600">joint vector ½|00⟩ + ½|11⟩</text>
+  <line x1="30" y1="200" x2="270" y2="200" class="l-faint" stroke-width="1"/>
+  <rect x="40" y="80" width="40" height="120" class="f-gate-soft"/><rect x="40" y="80" width="40" height="120" class="l-gate" stroke-width="1.5"/>
+  <rect x="100" y="198" width="40" height="2" class="s-muted"/>
+  <rect x="160" y="198" width="40" height="2" class="s-muted"/>
+  <rect x="220" y="80" width="40" height="120" class="f-gate-soft"/><rect x="220" y="80" width="40" height="120" class="l-gate" stroke-width="1.5"/>
+  <text x="60" y="72" class="t s-gate" font-size="14" text-anchor="middle">½</text>
+  <text x="120" y="190" class="t s-muted" font-size="14" text-anchor="middle">0</text>
+  <text x="180" y="190" class="t s-muted" font-size="14" text-anchor="middle">0</text>
+  <text x="240" y="72" class="t s-gate" font-size="14" text-anchor="middle">½</text>
+  <text x="60" y="220" class="t s-ink" font-size="14" text-anchor="middle">00</text>
+  <text x="120" y="220" class="t s-ink" font-size="14" text-anchor="middle">01</text>
+  <text x="180" y="220" class="t s-ink" font-size="14" text-anchor="middle">10</text>
+  <text x="240" y="220" class="t s-ink" font-size="14" text-anchor="middle">11</text>
+  <text x="60" y="240" class="t s-muted" font-size="12" text-anchor="middle">pos 0</text>
+  <text x="120" y="240" class="t s-muted" font-size="12" text-anchor="middle">pos 1</text>
+  <text x="180" y="240" class="t s-muted" font-size="12" text-anchor="middle">pos 2</text>
+  <text x="240" y="240" class="t s-muted" font-size="12" text-anchor="middle">pos 3</text>
+  <!-- measure arrow -->
+  <line x1="285" y1="140" x2="345" y2="140" class="l-ink" stroke-width="1.5"/>
+  <path d="M345 134 L355 140 L345 146 Z" class="s-ink"/>
+  <text x="318" y="128" class="ts s-muted" font-size="12" text-anchor="middle">look at</text>
+  <text x="318" y="160" class="ts s-muted" font-size="12" text-anchor="middle">X and Y</text>
+  <!-- outcomes -->
+  <rect x="365" y="60" width="260" height="62" rx="6" class="f-keep-soft"/>
+  <rect x="365" y="60" width="260" height="62" rx="6" class="l-keep" stroke-width="1.2"/>
+  <text x="377" y="84" class="ts s-keep" font-size="14" font-weight="600">see 00, probability ½</text>
+  <text x="377" y="108" class="t s-ink" font-size="13">new vector |00⟩ = (1, 0, 0, 0)</text>
+  <rect x="365" y="150" width="260" height="62" rx="6" class="f-other-soft"/>
+  <rect x="365" y="150" width="260" height="62" rx="6" class="l-other" stroke-width="1.2"/>
+  <text x="377" y="174" class="ts s-other" font-size="14" font-weight="600">see 11, probability ½</text>
+  <text x="377" y="198" class="t s-ink" font-size="13">new vector |11⟩ = (0, 0, 0, 1)</text>
+</svg>
+<figcaption>Blue: the joint probability vector, one bar per classical state of \((\mathsf{X},\mathsf{Y})\), in the order \(00, 01, 10, 11\) (position \(2a+b\)). Looking at both bits picks one bar; the description then becomes that basis vector (teal or amber box).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>Let \(\mathsf{X}\) have classical states \(\Sigma\) and \(\mathsf{Y}\) have classical states \(\Gamma\). A probabilistic state of \((\mathsf{X},\mathsf{Y})\) is</p>
+<div class="math-scroll">\[ |\pi\rangle = \sum_{(a,b)\in\Sigma\times\Gamma} p_{ab}\,|ab\rangle, \qquad p_{ab} = \Pr\big((\mathsf{X},\mathsf{Y}) = (a,b)\big) \ge 0, \qquad \sum_{a,b} p_{ab} = 1 . \]</div>
+<p>Here \(p_{ab}\) is one number (the entry at position \(ab\)) and \(|ab\rangle = |a\rangle\otimes|b\rangle\) is the joint basis vector. Measuring <strong>both</strong> systems gives the outcome \((a,b)\) with probability \(p_{ab}\), and the description is then updated to \(|ab\rangle\).</p>
+
+<p class="part">Derivation</p>
+<ol>
+  <li>View \((\mathsf{X},\mathsf{Y})\) as one system \(\mathsf{Z}\) whose classical state set is \(\Sigma\times\Gamma\) (Sitting 1).</li>
+  <li>Lesson 1's rule for one system: measuring \(\mathsf{Z}\) in probabilistic state \(\sum_z p_z|z\rangle\) gives \(z\) with probability \(p_z\), and the description becomes \(|z\rangle\).</li>
+  <li>Substitute \(z = (a,b)\): outcome \((a,b)\) with probability \(p_{ab}\); new description \(|ab\rangle\). Seeing \(\mathsf{Z}\)'s state means seeing both symbols, so this is “measure \(\mathsf{X}\) and \(\mathsf{Y}\)”.</li>
+  <li>To find \(p_{ab}\) in the column, go to position \(2a+b\) (for bits). For the example, \(p_{00} = \tfrac12\) at position 0, \(p_{11} = \tfrac12\) at position 3, and \(p_{01} = p_{10} = 0\).</li>
+</ol>
+
+<p class="part">Verification</p>
+<ul>
+  <li>The outcome probabilities are the entries, which add to 1: \(\tfrac12 + 0 + 0 + \tfrac12 = 1\).</li>
+  <li>Each updated vector is a valid probability vector (a single 1).</li>
+  <li>Measuring again right away repeats the outcome: \(|00\rangle\) gives \(00\) with probability 1.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>The probability vector describes what we know, not a physical wave. Looking removes all uncertainty about the systems we look at. In this example, the two bits never disagree: outcomes \(01\) and \(10\) have probability 0.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: measuring every system is measuring the compound system; outcome \(ab\) has probability \(p_{ab}\), found at position \(2a+b\), and the state becomes \(|ab\rangle\).</p>
+
+<div class="checkpoint" data-answer="0.55" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Two bits are in the state \(|\pi\rangle = 0.15\,|11\rangle + 0.40\,|00\rangle + 0.25\,|10\rangle + 0.20\,|01\rangle\) (the terms are deliberately out of order). First write it as a column in the order \(00, 01, 10, 11\). Both bits are measured. What is the probability that the two outcomes are <em>equal</em> (\(\mathsf{X} = \mathsf{Y}\))?</p>
+  <div class="cp-controls">
+    <label>Pr(X = Y) = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.5"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(\Pr(\mathsf{X}=\mathsf{Y}) = 0.55\).</strong></p>
+    <figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Bars 0.40 for 00, 0.20 for 01, 0.25 for 10, 0.15 for 11; the equal-bit bars 00 and 11 are teal and sum to 0.55">
+  <line x1="30" y1="180" x2="290" y2="180" class="l-faint" stroke-width="1"/>
+  <rect x="40" y="60" width="44" height="120" class="f-keep-soft"/><rect x="40" y="60" width="44" height="120" class="l-keep" stroke-width="1.5"/>
+  <rect x="104" y="120" width="44" height="60" class="f-other-soft"/><rect x="104" y="120" width="44" height="60" class="l-other" stroke-width="1.5"/>
+  <rect x="168" y="105" width="44" height="75" class="f-other-soft"/><rect x="168" y="105" width="44" height="75" class="l-other" stroke-width="1.5"/>
+  <rect x="232" y="135" width="44" height="45" class="f-keep-soft"/><rect x="232" y="135" width="44" height="45" class="l-keep" stroke-width="1.5"/>
+  <text x="62" y="52" class="t s-keep" font-size="14" text-anchor="middle">0.40</text>
+  <text x="126" y="112" class="t s-other" font-size="14" text-anchor="middle">0.20</text>
+  <text x="190" y="97" class="t s-other" font-size="14" text-anchor="middle">0.25</text>
+  <text x="254" y="127" class="t s-keep" font-size="14" text-anchor="middle">0.15</text>
+  <text x="62" y="200" class="t s-ink" font-size="14" text-anchor="middle">00</text>
+  <text x="126" y="200" class="t s-ink" font-size="14" text-anchor="middle">01</text>
+  <text x="190" y="200" class="t s-ink" font-size="14" text-anchor="middle">10</text>
+  <text x="254" y="200" class="t s-ink" font-size="14" text-anchor="middle">11</text>
+  <text x="330" y="70" class="t s-ink" font-size="14">column: (0.40, 0.20, 0.25, 0.15)</text>
+  <text x="330" y="110" class="t s-keep" font-size="14">X = Y: 00 or 11</text>
+  <text x="330" y="132" class="t s-keep" font-size="14">0.40 + 0.15 = 0.55</text>
+  <text x="330" y="172" class="t s-other" font-size="14">X ≠ Y: 01 or 10</text>
+  <text x="330" y="194" class="t s-other" font-size="14">0.20 + 0.25 = 0.45</text>
+</svg>
+<figcaption>Teal: the outcomes with equal bits. Amber: the outcomes with different bits. The two groups add to \(0.55 + 0.45 = 1\).</figcaption>
+    </figure>
+    <p>Sorting the terms: \(00 \to 0.40\) (position 0), \(01 \to 0.20\) (position 1), \(10 \to 0.25\) (position 2), \(11 \to 0.15\) (position 3), so \(|\pi\rangle = (0.40, 0.20, 0.25, 0.15)^{\mathsf T}\). The event “equal bits” happens for outcome \(00\) or outcome \(11\). These are different outcomes of one measurement, so their probabilities add: \(0.40 + 0.15 = 0.55\).</p>
+    <p>A common slip is to read the terms in the order written: the first two coefficients \(0.15\) and \(0.40\) belong to \(11\) and \(00\), not to \(00\) and \(01\). Always attach each number to its label first.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 1</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>code_sections/sitting2.py</code>, run after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 2: measuring and operating on probabilistic states</span>
+<span class="c1">#            of two systems X (left) and Y (right)</span>
+<span class="c1"># Ordering: the joint vector lists ab in the order 00, 01, 10, 11</span>
+<span class="c1">#           (index 2a + b for bits).</span>
+<span class="c1"># ============================================================</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_ket</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">dims</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)):</span>
+    <span class="c1"># standard basis vector |ab&gt; of the joint system, e.g. s2_ket(&quot;10&quot;)</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">label</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">label</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">dims</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">dims</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">v</span><span class="p">[</span><span class="n">a</span> <span class="o">*</span> <span class="n">dims</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">v</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 1: Measuring all the systems&quot;</span><span class="p">)</span>
+<span class="n">pi1</span> <span class="o">=</span> <span class="mf">0.15</span> <span class="o">*</span> <span class="n">s2_ket</span><span class="p">(</span><span class="s2">&quot;11&quot;</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.40</span> <span class="o">*</span> <span class="n">s2_ket</span><span class="p">(</span><span class="s2">&quot;00&quot;</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.25</span> <span class="o">*</span> <span class="n">s2_ket</span><span class="p">(</span><span class="s2">&quot;10&quot;</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.20</span> <span class="o">*</span> <span class="n">s2_ket</span><span class="p">(</span><span class="s2">&quot;01&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;joint vector (00, 01, 10, 11):&quot;</span><span class="p">,</span> <span class="n">pi1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;entries add to 1 ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">pi1</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="mi">1</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">lab</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="s2">&quot;00&quot;</span><span class="p">,</span> <span class="s2">&quot;01&quot;</span><span class="p">,</span> <span class="s2">&quot;10&quot;</span><span class="p">,</span> <span class="s2">&quot;11&quot;</span><span class="p">]):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Pr(X,Y = </span><span class="si">{</span><span class="n">lab</span><span class="si">}</span><span class="s2">) = entry </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">pi1</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="c1"># a simulated measurement of both bits: pick an outcome with these probabilities</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">pi1</span><span class="p">),</span> <span class="n">minlength</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;10000 simulated runs:&quot;</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">([</span><span class="s2">&quot;00&quot;</span><span class="p">,</span> <span class="s2">&quot;01&quot;</span><span class="p">,</span> <span class="s2">&quot;10&quot;</span><span class="p">,</span> <span class="s2">&quot;11&quot;</span><span class="p">],</span> <span class="n">counts</span><span class="o">.</span><span class="n">tolist</span><span class="p">())))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;after outcome 10 the state is |10&gt; =&quot;</span><span class="p">,</span> <span class="n">s2_ket</span><span class="p">(</span><span class="s2">&quot;10&quot;</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 1: Measuring all the systems
+============================================================
+joint vector (00, 01, 10, 11): [0.4  0.2  0.25 0.15]
+entries add to 1 ? True
+Pr(X,Y = 00) = entry 0 = 0.40
+Pr(X,Y = 01) = entry 1 = 0.20
+Pr(X,Y = 10) = entry 2 = 0.25
+Pr(X,Y = 11) = entry 3 = 0.15
+10000 simulated runs: {&#x27;00&#x27;: 4047, &#x27;01&#x27;: 1914, &#x27;10&#x27;: 2476, &#x27;11&#x27;: 1563}
+after outcome 10 the state is |10&gt; = [0. 0. 1. 0.]
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-2" aria-labelledby="h-step-2">
+<div class="progress"><span class="plabel">Step 2 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-2" tabindex="-1">Step 2: Measuring only X: marginal and conditional</h2>
+
+<p class="part">Intuition</p>
+<p>Now we look at \(\mathsf{X}\) only and leave \(\mathsf{Y}\) alone. Two things must be answered. <em>How likely is each value of \(\mathsf{X}\)?</em> Whether or not someone also looks at \(\mathsf{Y}\) cannot change that, so add up every joint outcome that has \(\mathsf{X}=a\). <em>What do we now know about \(\mathsf{Y}\)?</em> Only the joint outcomes with \(\mathsf{X}=a\) are still possible, so keep those and rescale them to add to 1.</p>
+
+<p class="part">The concrete case</p>
+<p>The source's example has \(\Sigma = \{0,1\}\) for \(\mathsf{X}\) and \(\Gamma = \{1,2,3\}\) for \(\mathsf{Y}\), with</p>
+<div class="math-scroll">\[ |\pi\rangle = \tfrac12|0,1\rangle + \tfrac1{12}|0,3\rangle + \tfrac1{12}|1,1\rangle + \tfrac16|1,2\rangle + \tfrac16|1,3\rangle . \]</div>
+<p>(The comma separates the two symbols; \(|0,2\rangle\) is missing, so \(p_{0,2} = 0\).) Lay the six numbers out as a table, one row per value of \(\mathsf{X}\):</p>
+
+<figure>
+<svg viewBox="0 0 640 330" role="img" aria-label="Table of joint probabilities: row X equals 0 has 1/2, 0, 1/12 and row sum 7/12; row X equals 1 has 1/12, 1/6, 1/6 and row sum 5/12; column sums 7/12, 1/6, 1/4. Below, each row divided by its sum gives Y given X equals 0 as 6/7, 0, 1/7, and Y given X equals 1 as 1/5, 2/5, 2/5">
+  <text x="20" y="24" class="ts s-ink" font-size="14" font-weight="600">① joint table p_ab</text>
+  <text x="420" y="24" class="ts s-keep" font-size="14" font-weight="600">② row sums</text>
+  <!-- headers -->
+  <text x="150" y="50" class="t s-muted" font-size="14" text-anchor="middle">Y=1</text>
+  <text x="230" y="50" class="t s-muted" font-size="14" text-anchor="middle">Y=2</text>
+  <text x="310" y="50" class="t s-muted" font-size="14" text-anchor="middle">Y=3</text>
+  <text x="80" y="88" class="t s-muted" font-size="14" text-anchor="end">X=0</text>
+  <text x="80" y="132" class="t s-muted" font-size="14" text-anchor="end">X=1</text>
+  <!-- cells -->
+  <rect x="110" y="60" width="240" height="88" class="f-gate-soft"/>
+  <rect x="110" y="60" width="240" height="88" class="l-gate" stroke-width="1.2"/>
+  <line x1="190" y1="60" x2="190" y2="148" class="l-gate" stroke-width="0.8"/>
+  <line x1="270" y1="60" x2="270" y2="148" class="l-gate" stroke-width="0.8"/>
+  <line x1="110" y1="104" x2="350" y2="104" class="l-gate" stroke-width="0.8"/>
+  <text x="150" y="88" class="t s-ink" font-size="15" text-anchor="middle">1/2</text>
+  <text x="230" y="88" class="t s-ink" font-size="15" text-anchor="middle">0</text>
+  <text x="310" y="88" class="t s-ink" font-size="15" text-anchor="middle">1/12</text>
+  <text x="150" y="132" class="t s-ink" font-size="15" text-anchor="middle">1/12</text>
+  <text x="230" y="132" class="t s-ink" font-size="15" text-anchor="middle">1/6</text>
+  <text x="310" y="132" class="t s-ink" font-size="15" text-anchor="middle">1/6</text>
+  <!-- row sums -->
+  <line x1="355" y1="83" x2="410" y2="83" class="l-keep" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="355" y1="127" x2="410" y2="127" class="l-keep" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="420" y="88" class="t s-keep" font-size="15">Pr(X=0) = 7/12</text>
+  <text x="420" y="132" class="t s-keep" font-size="15">Pr(X=1) = 5/12</text>
+  <!-- column sums -->
+  <text x="110" y="176" class="t s-muted" font-size="13">column sums = Pr(Y=b): 7/12, 1/6, 1/4</text>
+  <!-- conditional -->
+  <text x="20" y="218" class="ts s-other" font-size="14" font-weight="600">③ divide each row by its own sum: the state of Y given the outcome</text>
+  <rect x="20" y="232" width="600" height="38" rx="6" class="f-other-soft"/>
+  <text x="34" y="257" class="t s-ink" font-size="14">X=0:  (1/2, 0, 1/12) ÷ 7/12 = (6/7, 0, 1/7)</text>
+  <rect x="20" y="280" width="600" height="38" rx="6" class="f-other-soft"/>
+  <text x="34" y="305" class="t s-ink" font-size="14">X=1:  (1/12, 1/6, 1/6) ÷ 5/12 = (1/5, 2/5, 2/5)</text>
+</svg>
+<figcaption>Build-up in three stages. ① Blue: the joint probabilities, row \(a\) = value of \(\mathsf{X}\), column \(b\) = value of \(\mathsf{Y}\). ② Teal: adding along a row gives the marginal \(\Pr(\mathsf{X}=a)\). ③ Amber: dividing a row by its own sum gives the conditional state of \(\mathsf{Y}\).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>With \(|\pi\rangle = \sum_{a,b} p_{ab}|ab\rangle\), measuring \(\mathsf{X}\) alone gives outcome \(a\in\Sigma\) with the <strong>marginal</strong> (or reduced) probability</p>
+<div class="math-scroll">\[ \Pr(\mathsf{X}=a) = \sum_{b\in\Gamma} \Pr\big((\mathsf{X},\mathsf{Y}) = (a,b)\big) = \sum_{b\in\Gamma} p_{ab} . \]</div>
+<p>Given the outcome \(a\), the state of \(\mathsf{Y}\) is the <strong>conditional</strong> probability vector</p>
+<div class="math-scroll">\[ |\psi_a\rangle = \sum_{b\in\Gamma} \Pr(\mathsf{Y}=b\,|\,\mathsf{X}=a)\,|b\rangle, \qquad \Pr(\mathsf{Y}=b\,|\,\mathsf{X}=a) = \frac{p_{ab}}{\Pr(\mathsf{X}=a)} , \]</div>
+<p>and the joint description becomes \(|a\rangle\otimes|\psi_a\rangle\). The bar “\(|\)” is read “given”. The formula needs \(\Pr(\mathsf{X}=a) > 0\); an outcome of probability 0 never happens, so nothing is lost.</p>
+
+<p class="part">Derivation</p>
+<h3>Where the marginal comes from</h3>
+<ol>
+  <li>Imagine a friend also measures \(\mathsf{Y}\), in secret. Then the outcome is a pair \((a,b)\), with probability \(p_{ab}\) (Step 1).</li>
+  <li>The event “\(\mathsf{X}=a\)” is the union of the separate outcomes \((a,b)\), \(b\in\Gamma\). Separate outcomes have probabilities that add: \(\sum_b p_{ab}\).</li>
+  <li>Your friend's secret look cannot change the odds for \(\mathsf{X}\) (if it could, looking at a far-away \(\mathsf{Y}\) would send you a signal). So the same number holds when nobody looks at \(\mathsf{Y}\).</li>
+</ol>
+<h3>Where the conditional comes from</h3>
+<ol>
+  <li>Split the vector by the value of \(\mathsf{X}\). Because \(\otimes\) is linear in its second slot, \(\sum_{a,b} p_{ab}|a\rangle\otimes|b\rangle = \sum_a |a\rangle\otimes\Big(\sum_b p_{ab}|b\rangle\Big)\). For the example:
+  <div class="math-scroll">\[ |\pi\rangle = |0\rangle\otimes\big(\tfrac12|1\rangle + \tfrac1{12}|3\rangle\big) + |1\rangle\otimes\big(\tfrac1{12}|1\rangle + \tfrac16|2\rangle + \tfrac16|3\rangle\big). \]</div></li>
+  <li>The bracket attached to \(|a\rangle\) is row \(a\) of the table. Its entries add to \(\Pr(\mathsf{X}=a)\), not to 1, so it is not yet a probability vector.</li>
+  <li>Having seen \(a\), only that row is possible, and the relative sizes within the row are unchanged. Dividing by the row sum makes it add to 1: that is \(|\psi_a\rangle\). For \(a=0\): \(\tfrac12 \div \tfrac7{12} = \tfrac{6}{7}\) and \(\tfrac1{12}\div\tfrac7{12} = \tfrac17\).</li>
+</ol>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Marginals add to 1: \(\tfrac7{12} + \tfrac5{12} = 1\).</li>
+  <li>Each conditional adds to 1: \(\tfrac67 + 0 + \tfrac17 = 1\); \(\tfrac15+\tfrac25+\tfrac25 = 1\).</li>
+  <li>Averaging the conditionals with weights \(\Pr(\mathsf{X}=a)\) must give back \(\mathsf{Y}\)'s own marginal (the column sums):
+  \(\tfrac7{12}(\tfrac67, 0, \tfrac17) + \tfrac5{12}(\tfrac15,\tfrac25,\tfrac25) = (\tfrac{6}{12}+\tfrac1{12},\ \tfrac2{12},\ \tfrac1{12}+\tfrac2{12}) = (\tfrac7{12}, \tfrac16, \tfrac14)\). It does.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>Measuring \(\mathsf{X}\) changes our <em>knowledge</em> of \(\mathsf{Y}\) without touching \(\mathsf{Y}\): before, \(\Pr(\mathsf{Y}=1) = \tfrac7{12}\); after seeing \(\mathsf{X}=0\), it is \(\tfrac67\). That is correlation, not influence: on average over the outcomes, the description of \(\mathsf{Y}\) is unchanged (the last check above). Measuring only \(\mathsf{Y}\) works the same way with columns in place of rows.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: row sums of the joint table give \(\Pr(\mathsf{X}=a)\); dividing row \(a\) by its sum gives the state of \(\mathsf{Y}\) after outcome \(a\).</p>
+
+<div class="checkpoint" data-answer="0.6666667" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Two bits are in the state \((0.1, 0.3, 0.2, 0.4)\) in the order \(00, 01, 10, 11\). Only \(\mathsf{X}\) is measured, and the outcome is 1. First find \(\Pr(\mathsf{X}=1)\), then predict \(\Pr(\mathsf{Y}=1\,|\,\mathsf{X}=1)\).</p>
+  <div class="cp-controls">
+    <label>Pr(Y=1 | X=1) = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1/3"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(\Pr(\mathsf{X}=1) = 0.6\) and \(\Pr(\mathsf{Y}=1\,|\,\mathsf{X}=1) = 2/3 \approx 0.667\).</strong></p>
+    <p>As a table, row \(\mathsf{X}=0\) is \((0.1, 0.3)\) (positions 0, 1) and row \(\mathsf{X}=1\) is \((0.2, 0.4)\) (positions 2, 3).</p>
+    <div class="math-scroll">\[ \Pr(\mathsf{X}=1) = p_{10} + p_{11} = 0.2 + 0.4 = 0.6, \qquad
+       |\psi_1\rangle = \frac{0.2\,|0\rangle + 0.4\,|1\rangle}{0.6} = \tfrac13|0\rangle + \tfrac23|1\rangle . \]</div>
+    <p>So \(\Pr(\mathsf{Y}=1\,|\,\mathsf{X}=1) = 0.4/0.6 = 2/3\), and the joint state becomes \(|1\rangle\otimes(\tfrac13, \tfrac23) = (0, 0, \tfrac13, \tfrac23)\). Compare: before the measurement \(\Pr(\mathsf{Y}=1) = 0.3 + 0.4 = 0.7\). If you got \(0.4\), you used the joint probability \(p_{11}\) without dividing by \(\Pr(\mathsf{X}=1)\).</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>code_sections/sitting2.py</code>, run after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 2: Measuring only X: marginal and conditional&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_marginal_X</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">dims</span><span class="p">):</span>
+    <span class="c1"># Pr(X = a) = sum over b of p_ab: reshape to rows a, columns b, sum each row</span>
+    <span class="k">return</span> <span class="n">p</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">dims</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_marginal_Y</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">dims</span><span class="p">):</span>
+    <span class="c1"># Pr(Y = b) = sum over a of p_ab: sum each column</span>
+    <span class="k">return</span> <span class="n">p</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">dims</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_conditional_Y</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">dims</span><span class="p">,</span> <span class="n">a</span><span class="p">):</span>
+    <span class="c1"># Pr(Y = b | X = a) = p_ab / Pr(X = a): row a, divided by its own sum</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">dims</span><span class="p">)[</span><span class="n">a</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">row</span> <span class="o">/</span> <span class="n">row</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+<span class="c1"># the source&#39;s example: X in {0,1}, Y in {1,2,3}; columns of the table are Y = 1, 2, 3</span>
+<span class="n">pi2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">12</span><span class="p">,</span>      <span class="c1"># X = 0</span>
+                <span class="mi">1</span><span class="o">/</span><span class="mi">12</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">6</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">6</span><span class="p">])</span>   <span class="c1"># X = 1</span>
+<span class="n">d2</span> <span class="o">=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;table (rows X = 0, 1; columns Y = 1, 2, 3):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">pi2</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">d2</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Pr(X = 0), Pr(X = 1) =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">s2_marginal_X</span><span class="p">(</span><span class="n">pi2</span><span class="p">,</span> <span class="n">d2</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; (7/12, 5/12)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Y given X = 0:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">s2_conditional_Y</span><span class="p">(</span><span class="n">pi2</span><span class="p">,</span> <span class="n">d2</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; (6/7, 0, 1/7)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Y given X = 1:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">s2_conditional_Y</span><span class="p">(</span><span class="n">pi2</span><span class="p">,</span> <span class="n">d2</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; (1/5, 2/5, 2/5)&quot;</span><span class="p">)</span>
+<span class="c1"># check: averaging the conditionals with weights Pr(X = a) gives back Y&#39;s marginal</span>
+<span class="n">pX</span> <span class="o">=</span> <span class="n">s2_marginal_X</span><span class="p">(</span><span class="n">pi2</span><span class="p">,</span> <span class="n">d2</span><span class="p">)</span>
+<span class="n">avg</span> <span class="o">=</span> <span class="n">pX</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">s2_conditional_Y</span><span class="p">(</span><span class="n">pi2</span><span class="p">,</span> <span class="n">d2</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">pX</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">s2_conditional_Y</span><span class="p">(</span><span class="n">pi2</span><span class="p">,</span> <span class="n">d2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;average of conditionals = marginal of Y ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">avg</span><span class="p">,</span> <span class="n">s2_marginal_Y</span><span class="p">(</span><span class="n">pi2</span><span class="p">,</span> <span class="n">d2</span><span class="p">)))</span>
+<span class="c1"># the updated joint state after outcome X = 1 is |1&gt; ⊗ |ψ_1&gt;</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;joint state after X = 1:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">s2_conditional_Y</span><span class="p">(</span><span class="n">pi2</span><span class="p">,</span> <span class="n">d2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="c1"># the checkpoint distribution (two bits)</span>
+<span class="n">pcp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;checkpoint: Pr(X = 1) =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">s2_marginal_X</span><span class="p">(</span><span class="n">pcp</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">))[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">4</span><span class="p">),</span>
+      <span class="s2">&quot;  Pr(Y = 1 | X = 1) =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">s2_conditional_Y</span><span class="p">(</span><span class="n">pcp</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">4</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 2: Measuring only X: marginal and conditional
+============================================================
+table (rows X = 0, 1; columns Y = 1, 2, 3):
+ [[0.5    0.     0.0833]
+ [0.0833 0.1667 0.1667]]
+Pr(X = 0), Pr(X = 1) = [0.5833 0.4167]  (7/12, 5/12)
+Y given X = 0: [0.8571 0.     0.1429]  (6/7, 0, 1/7)
+Y given X = 1: [0.2 0.4 0.4]  (1/5, 2/5, 2/5)
+average of conditionals = marginal of Y ? True
+joint state after X = 1: [0.  0.  0.  0.2 0.4 0.4]
+checkpoint: Pr(X = 1) = 0.6   Pr(Y = 1 | X = 1) = 0.6667
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-3" aria-labelledby="h-step-3">
+<div class="progress"><span class="plabel">Step 3 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-3" tabindex="-1">Step 3: Operations on the joint system</h2>
+
+<p class="part">Intuition</p>
+<p>Again, treat \((\mathsf{X},\mathsf{Y})\) as one system. Lesson 1 says any classical operation on one system is a stochastic matrix. So an operation on two bits is a stochastic \(4\times4\) matrix, with rows and columns labelled \(00, 01, 10, 11\). To build it, ask for each input pair: where can it go, and with what probability? That list is the column.</p>
+
+<p class="part">The concrete case</p>
+<p>The two operations described in the source, redrawn with their input→output maps:</p>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="Left: Operation box: if X equals 1 then NOT on Y, otherwise do nothing; map 00 to 00, 01 to 01, 10 to 11, 11 to 10. Right: Operation box: with probability one half each, set Y equal to X or set X equal to Y; map 00 to 00, 01 to 00 and 11 with one half each, 10 to 00 and 11 with one half each, 11 to 11">
+  <!-- left operation box -->
+  <rect x="10" y="10" width="295" height="95" rx="6" class="f-panel"/>
+  <rect x="10" y="10" width="295" height="95" rx="6" class="l-gate" stroke-width="1.2"/>
+  <text x="24" y="34" class="ts s-gate" font-size="14" font-weight="600">Operation (controlled-NOT)</text>
+  <text x="24" y="60" class="ts s-ink" font-size="13">If X = 1, then perform a NOT on Y.</text>
+  <text x="24" y="82" class="ts s-ink" font-size="13">Otherwise do nothing.</text>
+  <!-- left map -->
+  <text x="50" y="128" class="ts s-muted" font-size="12" text-anchor="middle">input ab</text>
+  <text x="250" y="128" class="ts s-muted" font-size="12" text-anchor="middle">output</text>
+  <text x="50" y="160" class="t s-ink" font-size="15" text-anchor="middle">00</text>
+  <text x="50" y="200" class="t s-ink" font-size="15" text-anchor="middle">01</text>
+  <text x="50" y="240" class="t s-ink" font-size="15" text-anchor="middle">10</text>
+  <text x="50" y="280" class="t s-ink" font-size="15" text-anchor="middle">11</text>
+  <text x="250" y="160" class="t s-ink" font-size="15" text-anchor="middle">00</text>
+  <text x="250" y="200" class="t s-ink" font-size="15" text-anchor="middle">01</text>
+  <text x="250" y="240" class="t s-ink" font-size="15" text-anchor="middle">10</text>
+  <text x="250" y="280" class="t s-ink" font-size="15" text-anchor="middle">11</text>
+  <line x1="72" y1="155" x2="228" y2="155" class="l-keep" stroke-width="2"/>
+  <line x1="72" y1="195" x2="228" y2="195" class="l-keep" stroke-width="2"/>
+  <line x1="72" y1="235" x2="228" y2="275" class="l-other" stroke-width="2"/>
+  <line x1="72" y1="275" x2="228" y2="235" class="l-other" stroke-width="2"/>
+  <circle cx="228" cy="155" r="3.5" class="s-keep"/><circle cx="228" cy="195" r="3.5" class="s-keep"/>
+  <circle cx="228" cy="275" r="3.5" class="s-other"/><circle cx="228" cy="235" r="3.5" class="s-other"/>
+  <!-- right operation box -->
+  <rect x="330" y="10" width="300" height="95" rx="6" class="f-panel"/>
+  <rect x="330" y="10" width="300" height="95" rx="6" class="l-gate" stroke-width="1.2"/>
+  <text x="344" y="34" class="ts s-gate" font-size="14" font-weight="600">Operation (random copy)</text>
+  <text x="344" y="56" class="ts s-ink" font-size="13">With probability ½ each, do one of:</text>
+  <text x="344" y="76" class="ts s-ink" font-size="13">• set Y to be equal to X;</text>
+  <text x="344" y="96" class="ts s-ink" font-size="13">• set X to be equal to Y.</text>
+  <!-- right map -->
+  <text x="370" y="160" class="t s-ink" font-size="15" text-anchor="middle">00</text>
+  <text x="370" y="200" class="t s-ink" font-size="15" text-anchor="middle">01</text>
+  <text x="370" y="240" class="t s-ink" font-size="15" text-anchor="middle">10</text>
+  <text x="370" y="280" class="t s-ink" font-size="15" text-anchor="middle">11</text>
+  <text x="590" y="160" class="t s-ink" font-size="15" text-anchor="middle">00</text>
+  <text x="590" y="200" class="t s-muted" font-size="15" text-anchor="middle">01</text>
+  <text x="590" y="240" class="t s-muted" font-size="15" text-anchor="middle">10</text>
+  <text x="590" y="280" class="t s-ink" font-size="15" text-anchor="middle">11</text>
+  <line x1="392" y1="155" x2="568" y2="155" class="l-keep" stroke-width="2"/>
+  <line x1="392" y1="275" x2="568" y2="275" class="l-keep" stroke-width="2"/>
+  <line x1="392" y1="195" x2="568" y2="157" class="l-other" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <line x1="392" y1="195" x2="568" y2="273" class="l-other" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <line x1="392" y1="235" x2="568" y2="157" class="l-other" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <line x1="392" y1="235" x2="568" y2="273" class="l-other" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <circle cx="568" cy="155" r="3.5" class="s-keep"/><circle cx="568" cy="275" r="3.5" class="s-keep"/>
+  <text x="480" y="128" class="ts s-other" font-size="12" text-anchor="middle">dashed = probability ½</text>
+</svg>
+<figcaption>Left: the controlled-NOT with \(\mathsf{X}\) (left bit) as control and \(\mathsf{Y}\) (right bit) as target. Teal arrows: unchanged; amber arrows: \(\mathsf{Y}\) flipped. Right: the random copy. Solid teal: probability 1; dashed amber: probability ½. Outputs \(01\) and \(10\) (grey) are never produced.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>An operation on \((\mathsf{X},\mathsf{Y})\) is a stochastic matrix \(A\) whose rows and columns are indexed by \(\Sigma\times\Gamma\):</p>
+<div class="math-scroll">\[ \langle cd|A|ab\rangle = \Pr\big(\text{output } cd \,\big|\, \text{input } ab\big), \qquad A \ge 0 \text{ entrywise}, \qquad \sum_{c,d} \langle cd|A|ab\rangle = 1 \text{ for every column } ab. \]</div>
+<p>Here \(\langle cd|A|ab\rangle\) is the entry in row \(cd\) (position \(2c+d\)) and column \(ab\) (position \(2a+b\)). The new state is \(A|\pi\rangle\). An operation is <strong>deterministic</strong> when every column has a single 1.</p>
+
+<p class="part">Derivation</p>
+<h3>The controlled-NOT, \(\mathsf{X}\) control, \(\mathsf{Y}\) target</h3>
+<p>The rule is \((a, b) \mapsto (a,\ a\oplus b)\), where \(\oplus\) is addition mod 2 (XOR): \(\mathsf{Y}\) is flipped exactly when \(a = 1\). Column by column:</p>
+<ol>
+  <li>Input \(00\) (column 0) → \(00\): a 1 in row 0. Input \(01\) (column 1) → \(01\): a 1 in row 1.</li>
+  <li>Input \(10\) (column 2) → \((1, 1\oplus0) = 11\): a 1 in row 3.</li>
+  <li>Input \(11\) (column 3) → \((1, 1\oplus1) = 10\): a 1 in row 2.</li>
+</ol>
+<div class="math-scroll">\[ \mathrm{CNOT}_{\mathsf{X}\to\mathsf{Y}} = \begin{pmatrix} 1&0&0&0\\ 0&1&0&0\\ 0&0&0&1\\ 0&0&1&0 \end{pmatrix}
+  \qquad\text{(rows and columns ordered } 00, 01, 10, 11). \]</div>
+<p>If instead \(\mathsf{Y}\) is the control and \(\mathsf{X}\) the target, \((a,b)\mapsto(a\oplus b,\ b)\): \(01\to11\) and \(11\to01\), so the 1s for columns 1 and 3 swap rows and the matrix changes. Which bit is the control is part of the operation; we keep \(\mathsf{X}\) as control unless we say otherwise.</p>
+<p>In Qiskit, \(\mathsf{Y}\) is qubit 0 and \(\mathsf{X}\) is qubit 1, so “\(\mathsf{X}\) controls \(\mathsf{Y}\)” is <code>qc.cx(1, 0)</code>; its <code>Operator</code> is exactly the matrix above (checked in the code box).</p>
+
+<h3>The random copy</h3>
+<p>It is a ½–½ mixture of two deterministic operations: “\(\mathsf{Y}:=\mathsf{X}\)” sends \(ab\to aa\), “\(\mathsf{X}:=\mathsf{Y}\)” sends \(ab\to bb\). Average their matrices:</p>
+<div class="math-scroll">\[ \tfrac12\begin{pmatrix} 1&1&0&0\\ 0&0&0&0\\ 0&0&0&0\\ 0&0&1&1 \end{pmatrix} + \tfrac12\begin{pmatrix} 1&0&1&0\\ 0&0&0&0\\ 0&0&0&0\\ 0&1&0&1 \end{pmatrix}
+ = \begin{pmatrix} 1&\tfrac12&\tfrac12&0\\ 0&0&0&0\\ 0&0&0&0\\ 0&\tfrac12&\tfrac12&1 \end{pmatrix}. \]</div>
+<p>Worked numbers: on \((0.1, 0.2, 0.3, 0.4)\) it gives row 0: \(0.1 + \tfrac12(0.2) + \tfrac12(0.3) = 0.35\); row 3: \(\tfrac12(0.2) + \tfrac12(0.3) + 0.4 = 0.65\); rows 1, 2: 0. Result \((0.35, 0, 0, 0.65)\): afterwards the bits always agree.</p>
+<p>The same idea works for any number of systems: for example, adding 1 mod 8 to three bits read as a binary number is the \(8\times8\) matrix \(\sum_{k=0}^{7}|(k+1)\bmod 8\rangle\langle k|\).</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Column sums: every column of \(\mathrm{CNOT}\) has one 1; the random copy's columns add to \(1\), \(\tfrac12+\tfrac12\), \(\tfrac12+\tfrac12\), \(1\). Both are stochastic.</li>
+  <li>The worked output \((0.35, 0, 0, 0.65)\) adds to 1.</li>
+  <li>Applying \(\mathrm{CNOT}\) twice gives the identity: flipping \(\mathsf{Y}\) twice when \(a=1\) restores it.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>A joint operation may let one system's value decide what happens to the other. That is the new ingredient: the controlled-NOT reads \(\mathsf{X}\) and writes into \(\mathsf{Y}\). Neither operation above can be described as “something done to \(\mathsf{X}\)” plus “something done to \(\mathsf{Y}\)”; Step 5 makes that precise.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: an operation on two systems is one stochastic matrix on the joint vector; column \(ab\) lists where the pair \(ab\) goes, in the order \(00, 01, 10, 11\).</p>
+
+<div class="checkpoint" data-answer="0.3" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Apply the controlled-NOT with \(\mathsf{X}\) as control and \(\mathsf{Y}\) as target to the state \((0.1, 0.2, 0.3, 0.4)\) (order \(00, 01, 10, 11\)). What is the probability of \(11\) in the output?</p>
+  <div class="cp-controls">
+    <label>Pr(11) after = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.5"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(\Pr(11) = 0.3\).</strong> The output is \((0.1, 0.2, 0.4, 0.3)\).</p>
+    <p>Row 3 (output \(11\)) of the matrix is \((0, 0, 1, 0)\): the only input that becomes \(11\) is \(10\). So the new entry 3 is the old entry 2:</p>
+    <div class="math-scroll">\[ \begin{pmatrix} 1&0&0&0\\ 0&1&0&0\\ 0&0&0&1\\ 0&0&1&0 \end{pmatrix}\begin{pmatrix} 0.1\\0.2\\0.3\\0.4 \end{pmatrix} = \begin{pmatrix} 0.1\\0.2\\0.4\\0.3 \end{pmatrix}. \]</div>
+    <p>In words: when \(\mathsf{X}=1\), \(\mathsf{Y}\) is flipped, so the probabilities of \(10\) and \(11\) trade places. If you answered 0.4, you left the vector unchanged; if you used \(\mathsf{Y}\) as control, the \(01\) and \(11\) entries would trade instead, giving \(0.2\).</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 3</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>code_sections/sitting2.py</code>, run after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 3: Operations on the joint system&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_is_stochastic</span><span class="p">(</span><span class="n">A</span><span class="p">):</span>
+    <span class="c1"># nonnegative entries, every column adds to 1</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">A</span> <span class="o">&gt;=</span> <span class="o">-</span><span class="mf">1e-12</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="mi">1</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_matrix_from_rule</span><span class="p">(</span><span class="n">rule</span><span class="p">):</span>
+    <span class="c1"># column = input ab, row = output; rule(a, b) returns [(output label, probability), ...]</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">out</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">rule</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+                <span class="n">A</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">]</span> <span class="o">+=</span> <span class="n">p</span>
+    <span class="k">return</span> <span class="n">A</span>
+
+<span class="n">CNOT_XY</span> <span class="o">=</span> <span class="n">s2_matrix_from_rule</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="p">[(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">a</span><span class="si">}{</span><span class="n">a</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="n">b</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)])</span>      <span class="c1"># X control, Y target: b &lt;- a XOR b</span>
+<span class="n">CNOT_YX</span> <span class="o">=</span> <span class="n">s2_matrix_from_rule</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="p">[(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">a</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="n">b</span><span class="si">}{</span><span class="n">b</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)])</span>      <span class="c1"># Y control, X target: a &lt;- a XOR b</span>
+<span class="n">COPY_RAND</span> <span class="o">=</span> <span class="n">s2_matrix_from_rule</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="p">[(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">a</span><span class="si">}{</span><span class="n">a</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span> <span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">b</span><span class="si">}{</span><span class="n">b</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)])</span>  <span class="c1"># Y:=X or X:=Y, 1/2 each</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CNOT (X control):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">CNOT_XY</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CNOT (Y control):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">CNOT_YX</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;random copy:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">COPY_RAND</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;all three stochastic ?&quot;</span><span class="p">,</span> <span class="p">[</span><span class="n">s2_is_stochastic</span><span class="p">(</span><span class="n">A</span><span class="p">)</span> <span class="k">for</span> <span class="n">A</span> <span class="ow">in</span> <span class="p">(</span><span class="n">CNOT_XY</span><span class="p">,</span> <span class="n">CNOT_YX</span><span class="p">,</span> <span class="n">COPY_RAND</span><span class="p">)])</span>
+<span class="c1"># Qiskit agrees: X = qubit 1, Y = qubit 0, so &quot;X controls Y&quot; is cx(1, 0)</span>
+<span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Operator(cx(1, 0)) equals CNOT_XY ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">CNOT_XY</span><span class="p">))</span>
+<span class="n">pin</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;input        :&quot;</span><span class="p">,</span> <span class="n">pin</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CNOT_XY input:&quot;</span><span class="p">,</span> <span class="n">CNOT_XY</span> <span class="o">@</span> <span class="n">pin</span><span class="p">,</span> <span class="s2">&quot; (entries of 10 and 11 swap)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;COPY_RAND in :&quot;</span><span class="p">,</span> <span class="n">COPY_RAND</span> <span class="o">@</span> <span class="n">pin</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 3: Operations on the joint system
+============================================================
+CNOT (X control):
+ [[1 0 0 0]
+ [0 1 0 0]
+ [0 0 0 1]
+ [0 0 1 0]]
+CNOT (Y control):
+ [[1 0 0 0]
+ [0 0 0 1]
+ [0 0 1 0]
+ [0 1 0 0]]
+random copy:
+ [[1.  0.5 0.5 0. ]
+ [0.  0.  0.  0. ]
+ [0.  0.  0.  0. ]
+ [0.  0.5 0.5 1. ]]
+all three stochastic ? [True, True, True]
+Operator(cx(1, 0)) equals CNOT_XY ? True
+input        : [0.1 0.2 0.3 0.4]
+CNOT_XY input: [0.1 0.2 0.4 0.3]  (entries of 10 and 11 swap)
+COPY_RAND in : [0.35 0.   0.   0.65]
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-4" aria-labelledby="h-step-4">
+<div class="progress"><span class="plabel">Step 4 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-4" tabindex="-1">Step 4: Tensor products of matrices</h2>
+
+<p class="part">Intuition</p>
+<p>The tensor product of vectors multiplies one entry from each: \((u\otimes v)_{ac} = u_a v_c\). Do the same with matrices: the entry of \(M\otimes N\) for “\(ac\) from \(bd\)” is the \(M\)-entry for “\(a\) from \(b\)” times the \(N\)-entry for “\(c\) from \(d\)”. Laid out on paper this means: take \(M\), and replace each number \(m_{ab}\) by the whole block \(m_{ab}N\).</p>
+
+<p class="part">The concrete case</p>
+<p>The source's example: \(M = \begin{pmatrix} 1 & \tfrac12\\ 0 & \tfrac12\end{pmatrix}\) (leave 0 alone; turn 1 into 0 with probability ½) and \(N = \begin{pmatrix} 0&1\\1&0\end{pmatrix}\) (NOT).</p>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="M tensor N drawn as a 4 by 4 grid split into four 2 by 2 blocks: top-left 1 times N, top-right one half times N, bottom-left 0 times N, bottom-right one half times N; rows labelled 00 01 10 11 as ac, columns labelled 00 01 10 11 as bd">
+  <!-- M and N -->
+  <text x="20" y="40" class="ts s-ink" font-size="14" font-weight="600">M (on X)</text>
+  <text x="30" y="80" class="t s-gate" font-size="16">1</text><text x="70" y="80" class="t s-gate" font-size="16">½</text>
+  <text x="30" y="112" class="t s-gate" font-size="16">0</text><text x="70" y="112" class="t s-gate" font-size="16">½</text>
+  <path d="M22 60 Q16 88 22 120" class="l-ink" stroke-width="1.2"/><path d="M92 60 Q98 88 92 120" class="l-ink" stroke-width="1.2"/>
+  <text x="120" y="98" class="ts s-ink" font-size="20">⊗</text>
+  <text x="150" y="40" class="ts s-ink" font-size="14" font-weight="600">N (on Y)</text>
+  <text x="160" y="80" class="t s-keep" font-size="16">0</text><text x="196" y="80" class="t s-keep" font-size="16">1</text>
+  <text x="160" y="112" class="t s-keep" font-size="16">1</text><text x="196" y="112" class="t s-keep" font-size="16">0</text>
+  <path d="M152 60 Q146 88 152 120" class="l-ink" stroke-width="1.2"/><path d="M216 60 Q222 88 216 120" class="l-ink" stroke-width="1.2"/>
+  <text x="20" y="170" class="ts s-muted" font-size="13">row label ac, column label bd:</text>
+  <text x="20" y="190" class="ts s-muted" font-size="13">blue symbol = X (picks the block),</text>
+  <text x="20" y="210" class="ts s-muted" font-size="13">teal symbol = Y (picks the cell</text>
+  <text x="20" y="230" class="ts s-muted" font-size="13">inside the block).</text>
+  <!-- column labels -->
+  <g class="t" font-size="13" text-anchor="middle">
+    <text x="345" y="40"><tspan class="s-gate">0</tspan><tspan class="s-keep">0</tspan></text>
+    <text x="405" y="40"><tspan class="s-gate">0</tspan><tspan class="s-keep">1</tspan></text>
+    <text x="475" y="40"><tspan class="s-gate">1</tspan><tspan class="s-keep">0</tspan></text>
+    <text x="535" y="40"><tspan class="s-gate">1</tspan><tspan class="s-keep">1</tspan></text>
+    <text x="295" y="82"><tspan class="s-gate">0</tspan><tspan class="s-keep">0</tspan></text>
+    <text x="295" y="142"><tspan class="s-gate">0</tspan><tspan class="s-keep">1</tspan></text>
+    <text x="295" y="212"><tspan class="s-gate">1</tspan><tspan class="s-keep">0</tspan></text>
+    <text x="295" y="272"><tspan class="s-gate">1</tspan><tspan class="s-keep">1</tspan></text>
+  </g>
+  <!-- blocks -->
+  <rect x="315" y="50" width="120" height="120" class="f-gate-soft"/>
+  <rect x="445" y="50" width="120" height="120" class="f-gate-soft"/>
+  <rect x="315" y="180" width="120" height="120" class="f-panel"/>
+  <rect x="445" y="180" width="120" height="120" class="f-gate-soft"/>
+  <rect x="315" y="50" width="120" height="120" class="l-gate" stroke-width="1.5"/>
+  <rect x="445" y="50" width="120" height="120" class="l-gate" stroke-width="1.5"/>
+  <rect x="315" y="180" width="120" height="120" class="l-gate" stroke-width="1.5"/>
+  <rect x="445" y="180" width="120" height="120" class="l-gate" stroke-width="1.5"/>
+  <g class="t s-ink" font-size="16" text-anchor="middle">
+    <text x="345" y="82">0</text><text x="405" y="82">1</text><text x="345" y="142">1</text><text x="405" y="142">0</text>
+    <text x="475" y="82">0</text><text x="535" y="82">½</text><text x="475" y="142">½</text><text x="535" y="142">0</text>
+    <text x="345" y="212">0</text><text x="405" y="212">0</text><text x="345" y="272">0</text><text x="405" y="272">0</text>
+    <text x="475" y="212">0</text><text x="535" y="212">½</text><text x="475" y="272">½</text><text x="535" y="272">0</text>
+  </g>
+  <g class="ts s-gate" font-size="12" text-anchor="end">
+    <text x="431" y="112">1·N</text><text x="561" y="112">½·N</text><text x="431" y="242">0·N</text><text x="561" y="242">½·N</text>
+  </g>
+</svg>
+<figcaption>\(M\otimes N\) for the source's example. Each blue block is one entry \(m_{ab}\) of \(M\) times the whole of \(N\). The row label \(ac\) and column label \(bd\) each carry an \(\mathsf{X}\)-symbol (blue, chooses the block) and a \(\mathsf{Y}\)-symbol (teal, chooses the cell in the block).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>For \(M = \sum_{a,b\in\Sigma}\alpha_{ab}|a\rangle\langle b|\) and \(N = \sum_{c,d\in\Gamma}\beta_{cd}|c\rangle\langle d|\), the tensor product is</p>
+<div class="math-scroll">\[ M\otimes N = \sum_{a,b\in\Sigma}\ \sum_{c,d\in\Gamma} \alpha_{ab}\beta_{cd}\,|ac\rangle\langle bd|, \qquad\text{equivalently}\qquad \langle ac|M\otimes N|bd\rangle = \langle a|M|b\rangle\,\langle c|N|d\rangle . \]</div>
+<p>\(\alpha_{ab} = \langle a|M|b\rangle\) is the entry of \(M\) in row \(a\), column \(b\); likewise \(\beta_{cd}\) for \(N\). With the dictionary ordering this is the block form</p>
+<div class="math-scroll">\[ M\otimes N = \begin{pmatrix} \alpha_{00}N & \alpha_{01}N\\ \alpha_{10}N & \alpha_{11}N \end{pmatrix} \quad(\text{for } 2\times2 \ M), \qquad\text{e.g.}\quad
+  \begin{pmatrix} 1&\tfrac12\\0&\tfrac12 \end{pmatrix}\otimes\begin{pmatrix} 0&1\\1&0 \end{pmatrix} = \begin{pmatrix} 0&1&0&\tfrac12\\ 1&0&\tfrac12&0\\ 0&0&0&\tfrac12\\ 0&0&\tfrac12&0 \end{pmatrix}. \]</div>
+<p>To read one entry: row \(ac\) sits at position \(2a+c\), column \(bd\) at position \(2b+d\). Example: \(\langle 01|M\otimes N|10\rangle = \langle 0|M|1\rangle\langle 1|N|0\rangle = \tfrac12\cdot 1 = \tfrac12\): row 1, column 2 of the big matrix.</p>
+
+<p class="part">Derivation</p>
+<h3>The key property: \((M\otimes N)(u\otimes v) = (Mu)\otimes(Nv)\)</h3>
+<ol>
+  <li>Entry \(ac\) of the left side is row \(ac\) times the column \(u\otimes v\): \(\sum_{b,d}\langle ac|M\otimes N|bd\rangle\,(u\otimes v)_{bd}\).</li>
+  <li>Use the entry rule and \((u\otimes v)_{bd} = u_b v_d\): \(\sum_{b,d}\alpha_{ab}\beta_{cd}\,u_b v_d\).</li>
+  <li>Each term is (something with \(b\)) times (something with \(d\)), so the double sum factors: \(\big(\sum_b \alpha_{ab}u_b\big)\big(\sum_d \beta_{cd}v_d\big)\).</li>
+  <li>The brackets are \((Mu)_a\) and \((Nv)_c\), and their product is entry \(ac\) of \((Mu)\otimes(Nv)\). Done.</li>
+</ol>
+<p>The same factoring gives the multiplicative rule \((M_1\otimes N_1)(M_2\otimes N_2) = (M_1M_2)\otimes(N_1N_2)\): doing two independent steps one after the other is the same as composing on each side separately.</p>
+
+<p class="part">Verification</p>
+<p>Take \(u = (0.6, 0.4)\) for \(\mathsf{X}\) and \(v = (0.3, 0.7)\) for \(\mathsf{Y}\), with the \(M, N\) above.</p>
+<ul>
+  <li>Right side: \(Mu = (0.6 + \tfrac12 0.4,\ \tfrac12 0.4) = (0.8, 0.2)\), \(Nv = (0.7, 0.3)\), so \((Mu)\otimes(Nv) = (0.56, 0.24, 0.14, 0.06)\).</li>
+  <li>Left side: \(u\otimes v = (0.18, 0.42, 0.12, 0.28)\). Rows of \(M\otimes N\): \(0.42 + \tfrac12 0.28 = 0.56\); \(0.18 + \tfrac12 0.12 = 0.24\); \(\tfrac12 0.28 = 0.14\); \(\tfrac12 0.12 = 0.06\). Same vector.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>\(M\otimes N\) is the single matrix that acts on the compound system the way \(M\) acts on \(\mathsf{X}\) and \(N\) on \(\mathsf{Y}\). In Qiskit, <code>Operator(M).tensor(Operator(N))</code> is \(M\otimes N\), with \(N\) (the right factor) acting on qubit 0, which is \(\mathsf{Y}\).</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: \(M\otimes N\) is \(M\) with each entry \(m_{ab}\) replaced by the block \(m_{ab}N\); its entries are \(\langle ac|M\otimes N|bd\rangle = \langle a|M|b\rangle\langle c|N|d\rangle\), and it maps \(u\otimes v\) to \(Mu\otimes Nv\).</p>
+
+<div class="checkpoint" data-answer="0.04" data-tol="0.0005">
+  <h3>Checkpoint</h3>
+  <p>Let \(M = \begin{pmatrix} 0.9 & 0.2\\ 0.1 & 0.8\end{pmatrix}\) and \(N = \begin{pmatrix} 0.7 & 0.4\\ 0.3 & 0.6\end{pmatrix}\). What is the entry \(\langle 10|M\otimes N|01\rangle\) (row \(10\), column \(01\))?</p>
+  <div class="cp-controls">
+    <label>entry = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.12"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(0.04\).</strong></p>
+    <p>Split the labels: row \(ac = 10\) means \(a=1, c=0\); column \(bd = 01\) means \(b=0, d=1\). Then</p>
+    <div class="math-scroll">\[ \langle 10|M\otimes N|01\rangle = \langle 1|M|0\rangle\,\langle 0|N|1\rangle = 0.1 \times 0.4 = 0.04 . \]</div>
+    <p>In block form: row \(10\) is in the lower block row and column \(01\) in the left block column, so the block is \(m_{10}N = 0.1N\); inside it, take row 0, column 1 of \(N\), which is \(0.4\). In the big matrix it is row 2, column 1. If you got \(0.06 = 0.2\times0.3\), you swapped rows and columns (you computed \(\langle 01|M\otimes N|10\rangle\) instead): the first symbols of row and column (\(1\) and \(0\)) go to \(M\), the second symbols (\(0\) and \(1\)) go to \(N\).</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 4</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>code_sections/sitting2.py</code>, run after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 4: Tensor products of matrices&quot;</span><span class="p">)</span>
+<span class="n">M4</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">2</span><span class="p">]])</span>     <span class="c1"># leave 0 alone; flip 1 to 0 with probability 1/2</span>
+<span class="n">N4</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]])</span>         <span class="c1"># NOT</span>
+<span class="n">MN</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">M4</span><span class="p">,</span> <span class="n">N4</span><span class="p">)</span>                    <span class="c1"># block (a, b) is M[a, b] * N</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;M ⊗ N =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">MN</span><span class="p">)</span>
+<span class="c1"># entry rule: &lt;ac| M⊗N |bd&gt; = &lt;a|M|b&gt; &lt;c|N|d&gt;, row index 2a + c, column index 2b + d</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">d</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;&lt;</span><span class="si">{</span><span class="n">a</span><span class="si">}{</span><span class="n">c</span><span class="si">}</span><span class="s2">|M⊗N|</span><span class="si">{</span><span class="n">b</span><span class="si">}{</span><span class="n">d</span><span class="si">}</span><span class="s2">&gt; =&quot;</span><span class="p">,</span> <span class="n">MN</span><span class="p">[</span><span class="mi">2</span> <span class="o">*</span> <span class="n">a</span> <span class="o">+</span> <span class="n">c</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">b</span> <span class="o">+</span> <span class="n">d</span><span class="p">],</span> <span class="s2">&quot;  M[a,b]·N[c,d] =&quot;</span><span class="p">,</span> <span class="n">M4</span><span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">]</span> <span class="o">*</span> <span class="n">N4</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">])</span>
+<span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;M u =&quot;</span><span class="p">,</span> <span class="n">M4</span> <span class="o">@</span> <span class="n">u</span><span class="p">,</span> <span class="s2">&quot;  N v =&quot;</span><span class="p">,</span> <span class="n">N4</span> <span class="o">@</span> <span class="n">v</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(M⊗N)(u⊗v) =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">MN</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(Mu)⊗(Nv)  =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">M4</span> <span class="o">@</span> <span class="n">u</span><span class="p">,</span> <span class="n">N4</span> <span class="o">@</span> <span class="n">v</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="c1"># Qiskit&#39;s Operator(A).tensor(B) is A ⊗ B (B acts on qubit 0 = Y)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Operator(M).tensor(N) equals np.kron(M, N) ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">M4</span><span class="p">)</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">N4</span><span class="p">))</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">MN</span><span class="p">))</span>
+<span class="c1"># checkpoint matrices</span>
+<span class="n">Mc</span><span class="p">,</span> <span class="n">Nc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">]]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.7</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">]])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;checkpoint &lt;10|M⊗N|01&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">Mc</span><span class="p">,</span> <span class="n">Nc</span><span class="p">)[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="mi">4</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 4: Tensor products of matrices
+============================================================
+M ⊗ N =
+ [[0.  1.  0.  0.5]
+ [1.  0.  0.5 0. ]
+ [0.  0.  0.  0.5]
+ [0.  0.  0.5 0. ]]
+&lt;01|M⊗N|10&gt; = 0.5   M[a,b]·N[c,d] = 0.5
+M u = [0.8 0.2]   N v = [0.7 0.3]
+(M⊗N)(u⊗v) = [0.56 0.24 0.14 0.06]
+(Mu)⊗(Nv)  = [0.56 0.24 0.14 0.06]
+Operator(M).tensor(N) equals np.kron(M, N) ? True
+checkpoint &lt;10|M⊗N|01&gt; = 0.04
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-5" aria-labelledby="h-step-5">
+<div class="progress"><span class="plabel">Step 5 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-5" tabindex="-1">Step 5: Independent operations are tensor products</h2>
+
+<p class="part">Intuition</p>
+<p>If \(M\) is done to \(\mathsf{X}\) and, with its own separate randomness, \(N\) is done to \(\mathsf{Y}\), the probability of “\(b\to a\) on \(\mathsf{X}\) and \(d\to c\) on \(\mathsf{Y}\)” is the product of the two probabilities, because independent events multiply. That product is exactly the entry rule of \(M\otimes N\). So independent operations are tensor products, just as independent states are.</p>
+
+<p class="part">The concrete case</p>
+<p>Compare \(M\otimes\mathrm{NOT}\) from Step 4 with the controlled-NOT from Step 3, both cut into \(2\times2\) blocks:</p>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="Left: M tensor NOT has blocks 1 times NOT, one half times NOT, 0, one half times NOT, all multiples of NOT, so it is a tensor product. Right: CNOT has blocks identity, 0, 0, NOT; identity and NOT are not multiples of each other, so it is not a tensor product">
+  <text x="20" y="26" class="ts s-keep" font-size="14" font-weight="600">M ⊗ NOT: independent</text>
+  <text x="340" y="26" class="ts s-other" font-size="14" font-weight="600">CNOT (X control): not</text>
+  <!-- left grid: 4x4 cells of 40 -->
+  <g>
+    <rect x="40" y="45" width="80" height="80" class="f-keep-soft"/><rect x="130" y="45" width="80" height="80" class="f-keep-soft"/>
+    <rect x="40" y="135" width="80" height="80" class="f-panel"/><rect x="130" y="135" width="80" height="80" class="f-keep-soft"/>
+    <rect x="40" y="45" width="80" height="80" class="l-keep" stroke-width="1.5"/><rect x="130" y="45" width="80" height="80" class="l-keep" stroke-width="1.5"/>
+    <rect x="40" y="135" width="80" height="80" class="l-keep" stroke-width="1.5"/><rect x="130" y="135" width="80" height="80" class="l-keep" stroke-width="1.5"/>
+    <g class="t s-ink" font-size="15" text-anchor="middle">
+      <text x="60" y="75">0</text><text x="100" y="75">1</text><text x="60" y="110">1</text><text x="100" y="110">0</text>
+      <text x="150" y="75">0</text><text x="190" y="75">½</text><text x="150" y="110">½</text><text x="190" y="110">0</text>
+      <text x="60" y="165">0</text><text x="100" y="165">0</text><text x="60" y="200">0</text><text x="100" y="200">0</text>
+      <text x="150" y="165">0</text><text x="190" y="165">½</text><text x="150" y="200">½</text><text x="190" y="200">0</text>
+    </g>
+    <g class="t s-keep" font-size="13">
+      <text x="225" y="90">blocks:</text>
+      <text x="225" y="110">1·NOT, ½·NOT,</text>
+      <text x="225" y="130">0·NOT, ½·NOT</text>
+    </g>
+    <text x="40" y="245" class="ts s-keep" font-size="14">✓ every block is a multiple</text>
+    <text x="40" y="265" class="ts s-keep" font-size="14">   of the same matrix (NOT)</text>
+  </g>
+  <!-- right grid -->
+  <g>
+    <rect x="360" y="45" width="80" height="80" class="f-other-soft"/><rect x="450" y="45" width="80" height="80" class="f-panel"/>
+    <rect x="360" y="135" width="80" height="80" class="f-panel"/><rect x="450" y="135" width="80" height="80" class="f-other-soft"/>
+    <rect x="360" y="45" width="80" height="80" class="l-other" stroke-width="1.5"/><rect x="450" y="45" width="80" height="80" class="l-other" stroke-width="1.5"/>
+    <rect x="360" y="135" width="80" height="80" class="l-other" stroke-width="1.5"/><rect x="450" y="135" width="80" height="80" class="l-other" stroke-width="1.5"/>
+    <g class="t s-ink" font-size="15" text-anchor="middle">
+      <text x="380" y="75">1</text><text x="420" y="75">0</text><text x="380" y="110">0</text><text x="420" y="110">1</text>
+      <text x="470" y="75">0</text><text x="510" y="75">0</text><text x="470" y="110">0</text><text x="510" y="110">0</text>
+      <text x="380" y="165">0</text><text x="420" y="165">0</text><text x="380" y="200">0</text><text x="420" y="200">0</text>
+      <text x="470" y="165">0</text><text x="510" y="165">1</text><text x="470" y="200">1</text><text x="510" y="200">0</text>
+    </g>
+    <g class="t s-other" font-size="13">
+      <text x="545" y="90">blocks:</text>
+      <text x="545" y="110">I, 0,</text>
+      <text x="545" y="130">0, NOT</text>
+    </g>
+    <text x="360" y="245" class="ts s-other" font-size="14">✗ I and NOT are not multiples</text>
+    <text x="360" y="265" class="ts s-other" font-size="14">   of one common matrix</text>
+  </g>
+  <text x="20" y="292" class="ts s-muted" font-size="12">Rows and columns in the order 00, 01, 10, 11; the block row and block column are the X-symbols.</text>
+</svg>
+<figcaption>Teal (left): a tensor product. All four blocks are multiples of one matrix, and the multipliers \(1, \tfrac12, 0, \tfrac12\) are the entries of \(M\). Amber (right): the controlled-NOT. Its diagonal blocks are \(I\) and \(\mathrm{NOT}\), which no single matrix can produce by scaling.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>If \(M\) (a stochastic matrix on \(\Sigma\)) is applied to \(\mathsf{X}\) and, independently, \(N\) (stochastic on \(\Gamma\)) to \(\mathsf{Y}\), the operation on \((\mathsf{X},\mathsf{Y})\) is \(M\otimes N\). Doing nothing is the identity, so “\(M\) on \(\mathsf{X}\) only” is \(M\otimes I\). A joint operation \(A\) <strong>is a tensor product</strong> if \(A = M\otimes N\) for some matrices \(M, N\).</p>
+<p><strong>Test.</strong> Cut \(A\) into blocks \(A_{ab}\) (block row \(a\), block column \(b\), each \(|\Gamma|\times|\Gamma|\)). Then \(A = M\otimes N\) exactly when all the blocks are multiples of one matrix \(N\): \(A_{ab} = m_{ab}N\). Equivalently, flatten each block into one row of a new matrix \(R\) (the “realigned” matrix); \(A\) is a tensor product exactly when \(R\) has rank at most 1.</p>
+
+<p class="part">Derivation</p>
+<h3>Independence gives \(M\otimes N\)</h3>
+<ol>
+  <li>Start in the definite state \(|bd\rangle\). \(\mathsf{X}\) goes \(b\to a\) with probability \(\langle a|M|b\rangle\); \(\mathsf{Y}\) goes \(d\to c\) with probability \(\langle c|N|d\rangle\).</li>
+  <li>The two random choices are independent, so \(\Pr(bd\to ac) = \langle a|M|b\rangle\langle c|N|d\rangle\).</li>
+  <li>This is the definition of \(\langle ac|M\otimes N|bd\rangle\) (Step 4). Since the matrix is fixed by what it does to each \(|bd\rangle\), the joint operation is \(M\otimes N\).</li>
+</ol>
+<h3>A tensor product of stochastic matrices is stochastic</h3>
+<p>Entries are products of nonnegative numbers, so they are nonnegative. The column \(bd\) adds to \(\sum_{a,c}\langle a|M|b\rangle\langle c|N|d\rangle = \big(\sum_a\langle a|M|b\rangle\big)\big(\sum_c\langle c|N|d\rangle\big) = 1\cdot1 = 1\).</p>
+<h3>Why the controlled-NOT is not \(M\otimes N\)</h3>
+<ol>
+  <li><em>By the block test:</em> its blocks are \(I, 0, 0, \mathrm{NOT}\). If \(I = m_{00}N\) and \(\mathrm{NOT} = m_{11}N\), then \(N\) would be a multiple of \(I\) (diagonal) and of \(\mathrm{NOT}\) (zero diagonal) at once, so \(N = 0\), and then \(I = 0\): impossible.</li>
+  <li><em>By what it does:</em> \(M\otimes N\) sends a product \(u\otimes v\) to the product \(Mu\otimes Nv\), so independent operations can never create correlation. But the controlled-NOT sends the independent state \((\tfrac12,\tfrac12)\otimes(1,0) = (\tfrac12, 0, \tfrac12, 0)\) to \((\tfrac12, 0, 0, \tfrac12)\): perfectly correlated bits (Step 1's example). Its marginals are \((\tfrac12,\tfrac12)\) each, and the product of those would be \((\tfrac14,\tfrac14,\tfrac14,\tfrac14)\), not this.</li>
+  <li>The random copy fails too: its diagonal blocks are \(\begin{pmatrix}1&\frac12\\0&0\end{pmatrix}\) and \(\begin{pmatrix}0&0\\ \frac12&1\end{pmatrix}\), which are not multiples of one another.</li>
+</ol>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Source example, reset \(\mathsf{X}\) to 0 and leave \(\mathsf{Y}\): \(\begin{pmatrix}1&1\\0&0\end{pmatrix}\otimes I = \begin{pmatrix}1&0&1&0\\0&1&0&1\\0&0&0&0\\0&0&0&0\end{pmatrix}\); blocks \(I, I, 0, 0\), all multiples of \(I\); every column has one 1, so it is stochastic (and deterministic).</li>
+  <li>\(M\otimes\mathrm{NOT}\) from Step 4: column sums \(1, 1, \tfrac12+\tfrac12, \tfrac12+\tfrac12\), all 1.</li>
+  <li>The code box computes the rank of the realigned matrix: 1 for both tensor products, 2 for the controlled-NOT, 4 for the random copy.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>Tensor products mean independence, for states and for operations. Any operation that lets one system's value steer the other (like the controlled-NOT) is a genuinely joint operation, and it is the kind of operation that can create correlation. Its quantum version will create entanglement.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: independent operations \(M\) on \(\mathsf{X}\) and \(N\) on \(\mathsf{Y}\) combine to \(M\otimes N\); a joint matrix is of this form exactly when all its blocks are multiples of one matrix, and the controlled-NOT is not.</p>
+
+<div class="checkpoint" data-answer="0" data-tol="0.01" data-alt="no|n|false|not" data-wrong="yes|y|true">
+  <h3>Checkpoint</h3>
+  <p>A coin is tossed once; on heads <em>both</em> bits are flipped, on tails nothing happens. Its matrix is</p>
+  <div class="math-scroll">\[ F = \tfrac12 I + \tfrac12\,\mathrm{NOT}\otimes\mathrm{NOT} = \begin{pmatrix} \tfrac12&0&0&\tfrac12\\ 0&\tfrac12&\tfrac12&0\\ 0&\tfrac12&\tfrac12&0\\ \tfrac12&0&0&\tfrac12 \end{pmatrix}. \]</div>
+  <p>Is \(F\) a tensor product \(M\otimes N\)? Type <strong>1</strong> for yes or <strong>0</strong> for no (or the word yes / no).</p>
+  <div class="cp-controls">
+    <label>answer = <input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="1 or 0"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>No (0).</strong> \(F\) is not a tensor product.</p>
+    <p>Its blocks are \(F_{00} = \tfrac12 I\), \(F_{01} = \tfrac12\mathrm{NOT}\), \(F_{10} = \tfrac12\mathrm{NOT}\), \(F_{11} = \tfrac12 I\). For \(F = M\otimes N\), \(\tfrac12 I\) and \(\tfrac12\mathrm{NOT}\) would both have to be multiples of one \(N\), which is impossible for the same reason as for the controlled-NOT (one has zero diagonal, the other zero off-diagonal). The realigned matrix has rank 2.</p>
+    <p>Why, physically: one shared coin decides for both bits, so the two flips are perfectly correlated. Starting from \(|00\rangle\), \(F\) gives \(\tfrac12|00\rangle + \tfrac12|11\rangle\), a correlated state, which no \(M\otimes N\) can produce from the product state \(|00\rangle\).</p>
+    <p>Contrast: with <em>two</em> separate coins, one per bit, the operation is \(\big(\tfrac12 I + \tfrac12\mathrm{NOT}\big)\otimes\big(\tfrac12 I + \tfrac12\mathrm{NOT}\big)\), the matrix with every entry \(\tfrac14\), whose blocks are all \(\tfrac12\cdot\begin{pmatrix}\frac12&\frac12\\\frac12&\frac12\end{pmatrix}\): a tensor product.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 5</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>code_sections/sitting2.py</code>, run after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 5: Independent operations are tensor products&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_realign</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">dX</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">dY</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+    <span class="c1"># R[(a,b), (c,d)] = A[(a,c), (b,d)]: row (a,b) of R is block (a,b) of A, flattened</span>
+    <span class="k">return</span> <span class="n">A</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">dX</span><span class="p">,</span> <span class="n">dY</span><span class="p">,</span> <span class="n">dX</span><span class="p">,</span> <span class="n">dY</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">dX</span> <span class="o">*</span> <span class="n">dX</span><span class="p">,</span> <span class="n">dY</span> <span class="o">*</span> <span class="n">dY</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_is_tensor</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">dX</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">dY</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+    <span class="c1"># A = M ⊗ N  exactly when all blocks are multiples of one matrix, i.e. rank(R) &lt;= 1</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">matrix_rank</span><span class="p">(</span><span class="n">s2_realign</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">dX</span><span class="p">,</span> <span class="n">dY</span><span class="p">),</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">1</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s2_split</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">dX</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">dY</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+    <span class="c1"># recover stochastic M, N with A = M ⊗ N (assumes s2_is_tensor(A) and A stochastic)</span>
+    <span class="n">R</span> <span class="o">=</span> <span class="n">s2_realign</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">dX</span><span class="p">,</span> <span class="n">dY</span><span class="p">)</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">R</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>          <span class="c1"># a nonzero block</span>
+    <span class="n">N</span> <span class="o">=</span> <span class="n">R</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">dY</span><span class="p">,</span> <span class="n">dY</span><span class="p">)</span>
+    <span class="n">N</span> <span class="o">=</span> <span class="n">N</span> <span class="o">/</span> <span class="n">N</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>                       <span class="c1"># scale so N&#39;s columns add to 1</span>
+    <span class="n">M</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">R</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">dX</span> <span class="o">+</span> <span class="n">j</span><span class="p">])</span> <span class="o">/</span> <span class="n">dY</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">dX</span><span class="p">)]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">dX</span><span class="p">)])</span>
+    <span class="k">return</span> <span class="n">M</span><span class="p">,</span> <span class="n">N</span>
+
+<span class="n">RESET0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]])</span>
+<span class="n">I2</span><span class="p">,</span> <span class="n">NOT</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;reset X ⊗ I:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">RESET0</span><span class="p">,</span> <span class="n">I2</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;tensor of stochastic is stochastic ?&quot;</span><span class="p">,</span> <span class="n">s2_is_stochastic</span><span class="p">(</span><span class="n">MN</span><span class="p">),</span> <span class="n">s2_is_stochastic</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">RESET0</span><span class="p">,</span> <span class="n">I2</span><span class="p">)))</span>
+<span class="n">FLIP_BOTH</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">NOT</span><span class="p">,</span> <span class="n">NOT</span><span class="p">)</span>      <span class="c1"># flip both bits together with prob 1/2</span>
+<span class="n">FLIP_EACH</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">I2</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">NOT</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">I2</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">NOT</span><span class="p">)</span>   <span class="c1"># flip each bit on its own coin</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">A</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;M ⊗ NOT&quot;</span><span class="p">,</span> <span class="n">MN</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;reset ⊗ I&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">RESET0</span><span class="p">,</span> <span class="n">I2</span><span class="p">)),</span> <span class="p">(</span><span class="s2">&quot;CNOT_XY&quot;</span><span class="p">,</span> <span class="n">CNOT_XY</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">&quot;random copy&quot;</span><span class="p">,</span> <span class="n">COPY_RAND</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;flip both together&quot;</span><span class="p">,</span> <span class="n">FLIP_BOTH</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;flip each alone&quot;</span><span class="p">,</span> <span class="n">FLIP_EACH</span><span class="p">)]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">20s</span><span class="si">}</span><span class="s2"> rank of realigned matrix = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">matrix_rank</span><span class="p">(</span><span class="n">s2_realign</span><span class="p">(</span><span class="n">A</span><span class="p">),</span><span class="w"> </span><span class="n">tol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;   tensor product ? </span><span class="si">{</span><span class="n">s2_is_tensor</span><span class="p">(</span><span class="n">A</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;blocks of CNOT_XY, flattened (rows of R):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">s2_realign</span><span class="p">(</span><span class="n">CNOT_XY</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+<span class="c1"># correlation test: X uniform, Y = 0 (independent input)</span>
+<span class="n">p_ind</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">CNOT_XY</span> <span class="o">@</span> <span class="n">p_ind</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CNOT on&quot;</span><span class="p">,</span> <span class="n">p_ind</span><span class="p">,</span> <span class="s2">&quot;-&gt;&quot;</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="s2">&quot;  still a product ?&quot;</span><span class="p">,</span>
+      <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">s2_marginal_X</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)),</span> <span class="n">s2_marginal_Y</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)))))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 5: Independent operations are tensor products
+============================================================
+reset X ⊗ I:
+ [[1 0 1 0]
+ [0 1 0 1]
+ [0 0 0 0]
+ [0 0 0 0]]
+tensor of stochastic is stochastic ? True True
+M ⊗ NOT              rank of realigned matrix = 1   tensor product ? True
+reset ⊗ I            rank of realigned matrix = 1   tensor product ? True
+CNOT_XY              rank of realigned matrix = 2   tensor product ? False
+random copy          rank of realigned matrix = 4   tensor product ? False
+flip both together   rank of realigned matrix = 2   tensor product ? False
+flip each alone      rank of realigned matrix = 1   tensor product ? True
+blocks of CNOT_XY, flattened (rows of R):
+ [[1 0 0 1]
+ [0 0 0 0]
+ [0 0 0 0]
+ [0 1 1 0]]
+CNOT on [0.5 0.  0.5 0. ] -&gt; [0.5 0.  0.  0.5]   still a product ? False
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="consolidation" aria-labelledby="h-consolidation">
+<div class="progress"><span class="plabel">Consolidation</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-consolidation" tabindex="-1">Consolidation</h2>
+
+<h3>Digest of the sitting</h3>
+<ul>
+  <li>Measuring both systems: outcome \(ab\) with probability \(p_{ab}\) (position \(2a+b\) for bits); the state becomes \(|ab\rangle\).</li>
+  <li>Measuring \(\mathsf{X}\) only: \(\Pr(\mathsf{X}=a) = \sum_b p_{ab}\) (row sums); then \(\mathsf{Y}\) is in \(|\psi_a\rangle\) with \(\Pr(\mathsf{Y}=b\,|\,\mathsf{X}=a) = p_{ab}/\Pr(\mathsf{X}=a)\), and the joint state is \(|a\rangle\otimes|\psi_a\rangle\).</li>
+  <li>Any operation on \((\mathsf{X},\mathsf{Y})\) is a stochastic matrix indexed by pairs; the controlled-NOT with \(\mathsf{X}\) as control is \((a,b)\mapsto(a, a\oplus b)\).</li>
+  <li>\(\langle ac|M\otimes N|bd\rangle = \langle a|M|b\rangle\langle c|N|d\rangle\), block form \(m_{ab}N\), and \((M\otimes N)(u\otimes v) = Mu\otimes Nv\).</li>
+  <li>Independent operations are \(M\otimes N\) (stochastic when \(M, N\) are); a joint matrix is a tensor product exactly when all its blocks are multiples of one matrix. The controlled-NOT, the random copy and the shared-coin flip are not.</li>
+</ul>
+<p><strong>The distinction to keep:</strong> a joint probability \(p_{ab}\) is not a conditional one; to know about \(\mathsf{Y}\) after seeing \(\mathsf{X}=a\), divide row \(a\) by \(\Pr(\mathsf{X}=a)\). Likewise, a joint operation is not automatically “one operation per system”: only tensor products are.</p>
+
+<h3>Check questions</h3>
+<p>Work them by hand first. The code box below has matching fill-in variables (<code>my_2a</code>, <code>my_2b</code>, <code>my_2c</code>).</p>
+<ol type="a">
+  <li>\(\mathsf{X}\) is a bit and \(\mathsf{Y}\) has classical states \(\{0,1,2\}\). The joint probabilities, in the order \(00, 01, 02, 10, 11, 12\), are \((0.1, 0.2, 0.1, 0.3, 0.1, 0.2)\). \(\mathsf{X}\) alone is measured and the outcome is 1. What is the probability vector of \(\mathsf{Y}\) now?</li>
+  <li>Two bits are in the state \((0.1, 0.2, 0.3, 0.4)\) (order \(00, 01, 10, 11\)). Apply the controlled-NOT with \(\mathsf{Y}\) as control and \(\mathsf{X}\) as target, then measure \(\mathsf{X}\) alone. What is \(\Pr(\mathsf{X}=1)\)?</li>
+  <li>Is the stochastic matrix \(\begin{pmatrix} 0.6&0.3&0.4&0.2\\ 0&0.3&0&0.2\\ 0.4&0.2&0.6&0.3\\ 0&0.2&0&0.3 \end{pmatrix}\) a tensor product \(M\otimes N\) of two \(2\times2\) matrices? True or False; if True, find \(M\) and \(N\).</li>
+</ol>
+
+<details>
+  <summary>Answer key (open after trying)</summary>
+  <h3>(a) \(\big(\tfrac12, \tfrac16, \tfrac13\big) \approx (0.5, 0.1667, 0.3333)\)</h3>
+  <p>Row \(\mathsf{X}=1\) of the \(2\times3\) table is \((0.3, 0.1, 0.2)\) (positions 3, 4, 5). Its sum is \(\Pr(\mathsf{X}=1) = 0.6\). Divide:</p>
+  <div class="math-scroll">\[ |\psi_1\rangle = \frac{0.3|0\rangle + 0.1|1\rangle + 0.2|2\rangle}{0.6} = \tfrac12|0\rangle + \tfrac16|1\rangle + \tfrac13|2\rangle . \]</div>
+  <p>Check: \(\tfrac12+\tfrac16+\tfrac13 = 1\). (For bits the position of \(ab\) is \(2a+b\); here \(\mathsf{Y}\) has 3 states, so it is \(3a+b\).)</p>
+
+  <h3>(b) \(\Pr(\mathsf{X}=1) = 0.5\)</h3>
+  <p>With \(\mathsf{Y}\) as control, \((a,b)\mapsto(a\oplus b, b)\): \(00\to00\), \(01\to11\), \(10\to10\), \(11\to01\). So the \(0.2\) on \(01\) moves to \(11\) and the \(0.4\) on \(11\) moves to \(01\):</p>
+  <div class="math-scroll">\[ (0.1, 0.2, 0.3, 0.4) \ \longmapsto\ (0.1, 0.4, 0.3, 0.2), \qquad \Pr(\mathsf{X}=1) = 0.3 + 0.2 = 0.5 . \]</div>
+  <p>Before the operation \(\Pr(\mathsf{X}=1)\) was \(0.3 + 0.4 = 0.7\): the operation wrote into \(\mathsf{X}\), so \(\mathsf{X}\)'s statistics changed. (With \(\mathsf{X}\) as control the answer would stay \(0.7\), since then \(\mathsf{X}\) is never changed.)</p>
+
+  <h3>(c) True: \(M = \begin{pmatrix}0.6&0.4\\0.4&0.6\end{pmatrix}\), \(N = \begin{pmatrix}1&0.5\\0&0.5\end{pmatrix}\)</h3>
+  <p>The four blocks are \(\begin{pmatrix}0.6&0.3\\0&0.3\end{pmatrix} = 0.6N\), \(\begin{pmatrix}0.4&0.2\\0&0.2\end{pmatrix} = 0.4N\), \(\begin{pmatrix}0.4&0.2\\0&0.2\end{pmatrix} = 0.4N\), \(\begin{pmatrix}0.6&0.3\\0&0.3\end{pmatrix} = 0.6N\), all multiples of one \(N\) (the realigned matrix has rank 1). The multipliers form \(M\). Scaling \(N\) so its columns add to 1 makes \(M\) stochastic too: \(\mathsf{X}\) is flipped with probability 0.4, and \(\mathsf{Y}\), if 1, is reset to 0 with probability ½. (Any \(cM\otimes c^{-1}N\) also works; the stochastic pair is the natural one.)</p>
+</details>
+
+<h3>Next</h3>
+<p><strong>Next (Sitting 3):</strong> quantum states of multiple systems: the same Cartesian-product and tensor-product structure, with quantum state vectors in place of probability vectors.</p>
+
+<details class="codeblock" open><summary><span class="code-tag">Python</span> Check questions in code (fill in your answers, then run)</summary><p class="code-note">Replace each <code>None</code> with your answer and run. Set the <code>SHOW_ANSWERS…</code> switch to <code>True</code> to print the key.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 2 CHECK QUESTIONS</span>
+<span class="c1">#   (a) X is a bit, Y has states {0, 1, 2}. The joint probabilities, ordered</span>
+<span class="c1">#       00, 01, 02, 10, 11, 12, are  [0.1, 0.2, 0.1, 0.3, 0.1, 0.2].</span>
+<span class="c1">#       Measure X alone and get 1. What is the probability vector of Y now?</span>
+<span class="c1">#       Give it as a list [Pr(Y=0|X=1), Pr(Y=1|X=1), Pr(Y=2|X=1)].</span>
+<span class="c1">#   (b) Two bits in the state [0.1, 0.2, 0.3, 0.4] (order 00, 01, 10, 11).</span>
+<span class="c1">#       Apply CNOT with Y as control and X as target, then measure X alone.</span>
+<span class="c1">#       Pr(X = 1) = ?</span>
+<span class="c1">#   (c) Is this stochastic matrix a tensor product M ⊗ N of two 2x2 matrices?</span>
+<span class="c1">#           [[0.6, 0.3, 0.4, 0.2],</span>
+<span class="c1">#            [0.0, 0.3, 0.0, 0.2],</span>
+<span class="c1">#            [0.4, 0.2, 0.6, 0.3],</span>
+<span class="c1">#            [0.0, 0.2, 0.0, 0.3]]          True / False</span>
+<span class="c1"># ============================================================</span>
+<span class="n">my_2a</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_2b</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_2c</span> <span class="o">=</span> <span class="kc">None</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Checking your sitting 2 answers&quot;</span><span class="p">)</span>
+<span class="n">p_2a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">])</span>
+<span class="n">ans_2a</span> <span class="o">=</span> <span class="n">s2_conditional_Y</span><span class="p">(</span><span class="n">p_2a</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">p_2b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">])</span>
+<span class="n">ans_2b</span> <span class="o">=</span> <span class="n">s2_marginal_X</span><span class="p">(</span><span class="n">CNOT_YX</span> <span class="o">@</span> <span class="n">p_2b</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">))[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">A_2c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span>
+                 <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span>
+                 <span class="p">[</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">],</span>
+                 <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">]])</span>
+<span class="n">ans_2c</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">s2_is_tensor</span><span class="p">(</span><span class="n">A_2c</span><span class="p">))</span>
+<span class="k">if</span> <span class="n">my_2a</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) : not answered&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">my_2a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) :&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">ans_2a</span><span class="o">.</span><span class="n">shape</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">ans_2a</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) :&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_2b</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">my_2b</span><span class="p">,</span> <span class="n">ans_2b</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) :&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_2c</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">my_2c</span> <span class="o">==</span> <span class="n">ans_2c</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+
+<span class="n">SHOW_ANSWERS_2</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">if</span> <span class="n">SHOW_ANSWERS_2</span><span class="p">:</span>
+    <span class="n">show</span><span class="p">(</span><span class="s2">&quot;Sitting 2 answer key&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) row X = 1 of the table is [0.3, 0.1, 0.2]; Pr(X = 1) = 0.3 + 0.1 + 0.2 =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">s2_marginal_X</span><span class="p">(</span><span class="n">p_2a</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">))[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    divide the row by 0.6:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">ans_2a</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; = [1/2, 1/6, 1/3]&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) CNOT (Y control): 00-&gt;00, 01-&gt;11, 10-&gt;10, 11-&gt;01&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    new vector =&quot;</span><span class="p">,</span> <span class="n">CNOT_YX</span> <span class="o">@</span> <span class="n">p_2b</span><span class="p">,</span> <span class="s2">&quot; (the 0.2 of 01 moves to 11, the 0.4 of 11 moves to 01)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    Pr(X = 1) = entry 10 + entry 11 = 0.3 + 0.2 =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">ans_2b</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) True. The blocks are 0.6·N, 0.4·N, 0.4·N, 0.6·N with N = [[1, 0.5], [0, 0.5]]&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    rank of the realigned matrix =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">matrix_rank</span><span class="p">(</span><span class="n">s2_realign</span><span class="p">(</span><span class="n">A_2c</span><span class="p">),</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">))</span>
+    <span class="n">M_2c</span><span class="p">,</span> <span class="n">N_2c</span> <span class="o">=</span> <span class="n">s2_split</span><span class="p">(</span><span class="n">A_2c</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    M =&quot;</span><span class="p">,</span> <span class="n">M_2c</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="s2">&quot;  N =&quot;</span><span class="p">,</span> <span class="n">N_2c</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    np.kron(M, N) reproduces the matrix ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">M_2c</span><span class="p">,</span> <span class="n">N_2c</span><span class="p">),</span> <span class="n">A_2c</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Checking your sitting 2 answers
+============================================================
+(a) : not answered
+(b) : not answered
+(c) : not answered
+</pre></details></details>
+</section>
+
+<p class="sub" style="margin-top:40px">Source: John Watrous, <em>Basics of quantum information</em>, Lesson 2 “Multiple systems”, section “Classical information” (IBM Quantum Learning). Explanations, worked numbers, check questions and figures on this page are rewritten for this course; the two “Operation” boxes are redrawn from the source.</p>
+
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var panels = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+    if (panels.length < 2) return;
+    var LAST = panels.length - 1;            /* the consolidation panel */
+    var KEY = 'lesson02-sitting2-progress-v1';
+    var unlocked = 0, current = 0;           /* unlocked = highest panel index the learner may open */
+
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.u === 'number' && typeof saved.c === 'number') {
+        unlocked = Math.max(0, Math.min(LAST, Math.floor(saved.u)));
+        current = Math.max(0, Math.min(unlocked, Math.floor(saved.c)));
+      }
+    } catch (e) {}
+    function save() {
+      try { window.localStorage.setItem(KEY, JSON.stringify({ u: unlocked, c: current })); } catch (e) {}
+    }
+
+    /* small arithmetic parser: numbers, + - * /, parentheses, √ or sqrt */
+    function evaluate(raw) {
+      var s = String(raw).toLowerCase().replace(/[−–—]/g, '-').replace(/[×·]/g, '*')
+                         .replace(/sqrt/g, '√').replace(/\s+/g, '').replace(/°$/, '');
+      if (!s) return null;
+      var i = 0;
+      function peek() { return s.charAt(i); }
+      function num() {
+        var m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+        if (!m) throw new Error('bad');
+        i += m[0].length; return parseFloat(m[0]);
+      }
+      function factor() {
+        var c = peek();
+        if (c === '+') { i++; return factor(); }
+        if (c === '-') { i++; return -factor(); }
+        if (c === '√') { i++; return Math.sqrt(factor()); }
+        if (c === '(') { i++; var v = expr(); if (peek() !== ')') throw new Error('bad'); i++; return v; }
+        return num();
+      }
+      function term() {
+        var v = factor();
+        for (;;) {
+          var c = peek();
+          if (c === '*' || c === '/') { i++; var w = factor(); v = (c === '*') ? v * w : v / w; }
+          else if (c === '√' || c === '(') { v = v * factor(); }
+          else return v;
+        }
+      }
+      function expr() {
+        var v = term();
+        for (;;) {
+          var c = peek();
+          if (c === '+' || c === '-') { i++; var w = term(); v = (c === '+') ? v + w : v - w; }
+          else return v;
+        }
+      }
+      try { var v = expr(); return (i === s.length && isFinite(v)) ? v : null; } catch (e) { return null; }
+    }
+
+    /* progress dots and Back / Next controls in every panel */
+    panels.forEach(function (panel, idx) {
+      var dots = panel.querySelector('.dots');
+      if (dots) {
+        panels.forEach(function (_, j) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'dot' + (j === LAST ? ' final' : '');
+          b.setAttribute('data-go', String(j));
+          b.setAttribute('aria-label', j === LAST ? 'Consolidation' : 'Step ' + (j + 1));
+          b.addEventListener('click', function () { go(j, true); });
+          dots.appendChild(b);
+        });
+      }
+      var nav = document.createElement('div');
+      nav.className = 'stepnav';
+      nav.innerHTML = '<button type="button" class="btn quiet nav-back">← Back</button>' +
+                      '<span class="nav-status" aria-live="polite"></span>' +
+                      (idx < LAST ? '<button type="button" class="btn nav-next">' +
+                        (idx === LAST - 1 ? 'Go to consolidation →' : 'Next step →') + '</button>' : '');
+      panel.appendChild(nav);
+      nav.querySelector('.nav-back').addEventListener('click', function () { go(idx - 1, true); });
+      var nx = nav.querySelector('.nav-next');
+      if (nx) nx.addEventListener('click', function () { go(idx + 1, true); });
+    });
+
+    /* checkpoints: committing (a typed answer or "I've tried it") unlocks the next panel */
+    Array.prototype.slice.call(document.querySelectorAll('.checkpoint')).forEach(function (cp) {
+      var panel = cp.closest('section.step');
+      var idx = panels.indexOf(panel);
+      var input = cp.querySelector('.cp-input');
+      var fb = cp.querySelector('.cp-feedback');
+      var target = parseFloat(cp.getAttribute('data-answer'));
+      var tol = parseFloat(cp.getAttribute('data-tol') || '0.005');
+      var alts = (cp.getAttribute('data-alt') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      var wrongs = (cp.getAttribute('data-wrong') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      function say(text, cls) { fb.textContent = text; fb.className = 'cp-feedback' + (cls ? ' ' + cls : ''); }
+      cp.querySelector('.cp-check').addEventListener('click', function () {
+        var raw = input.value;
+        var key = raw.toLowerCase().replace(/\s+/g, '').replace(/−/g, '-');
+        var ok;
+        if (alts.indexOf(key) !== -1) { ok = true; }
+        else if (wrongs.indexOf(key) !== -1) { ok = false; }
+        else {
+          var v = evaluate(raw);
+          if (v === null) {
+            say('Type a number (for example 0.5, 1/2, -1 or (2+√3)/4), or press “I’ve tried it”.', '');
+            return;
+          }
+          ok = Math.abs(v - target) <= tol;
+        }
+        if (ok) say('Correct. Open the working below to compare your reasoning; the next step is now open.', 'ok');
+        else say('Not yet. Your answer is recorded and the next step is open, but first open the working below to see where it differs.', 'no');
+        commit(idx);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); cp.querySelector('.cp-check').click(); }
+      });
+      cp.querySelector('.cp-tried').addEventListener('click', function () {
+        say('Noted. Open the working below and compare it with what you wrote; the next step is now open.', '');
+        commit(idx);
+      });
+    });
+
+    function commit(idx) {
+      if (unlocked < idx + 1) unlocked = Math.min(LAST, idx + 1);
+      save(); render();
+    }
+
+    function go(j, user) {
+      if (j < 0 || j > unlocked || j > LAST) return;
+      current = j; save(); render();
+      if (user) {
+        var top = panels[j].getBoundingClientRect().top + window.pageYOffset - 8;
+        window.scrollTo(0, Math.max(0, top));
+        var h = panels[j].querySelector('h2');
+        if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+      }
+    }
+
+    function render() {
+      panels.forEach(function (panel, idx) {
+        panel.classList.toggle('is-current', idx === current);
+        Array.prototype.slice.call(panel.querySelectorAll('.dot')).forEach(function (d) {
+          var j = parseInt(d.getAttribute('data-go'), 10);
+          d.classList.toggle('is-here', j === current);
+          d.classList.toggle('is-open', j <= unlocked);
+          d.disabled = j > unlocked;
+          if (j === current) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+        });
+        var back = panel.querySelector('.nav-back');
+        if (back) back.disabled = idx === 0;
+        var nx = panel.querySelector('.nav-next');
+        if (nx) nx.disabled = idx >= unlocked;
+        var st = panel.querySelector('.nav-status');
+        if (st) {
+          st.textContent = (idx < LAST && idx >= unlocked)
+            ? 'Answer the checkpoint, or press “I’ve tried it”, to open the next step.'
+            : (idx === LAST ? 'All five steps done.' : '');
+        }
+      });
+    }
+
+    render();
+    root.classList.add('paced');
+  } catch (err) {
+    root.classList.remove('paced');   /* fall back to showing every step */
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unitary Operations</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #f1efe9; --ink: #1c1d21; --muted: #5d6068; --rule: #d9d5cc;
+    --keep: #0f766e; --keep-soft: #d5efeb;      /* teal: outcome 0 / kept part / Π0 */
+    --other: #b45309; --other-soft: #f8e5cf;    /* amber: outcome 1 / Π1 */
+    --gate: #2557c7; --gate-soft: #e3eafb;      /* blue: gates and given state */
+    --faint: #b8b4aa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+      --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+      --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+    --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+    --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font: 600 1.9rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 0 6px; }
+  h2 { font: 600 1.35rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 44px 0 10px;
+       padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font: 600 1.08rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 26px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  p, li { overflow-wrap: anywhere; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--panel);
+         padding: 1px 4px; border-radius: 4px; }
+  .box { background: var(--panel); border-left: 4px solid var(--gate); padding: 10px 14px; margin: 16px 0;
+         border-radius: 0 6px 6px 0; }
+  .box.keep { border-left-color: var(--keep); }
+  .box.other { border-left-color: var(--other); }
+  .takeaway { font-style: italic; }
+  .math-scroll { overflow-x: auto; overflow-y: hidden; }
+  figure { margin: 20px 0; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .tbl { overflow-x: auto; }
+  details { background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-top: 14px; }
+  summary { cursor: pointer; font: 600 1rem system-ui, -apple-system, sans-serif; }
+  ol.steps li, ul li { margin: 4px 0; }
+  /* SVG classes: colours come from the tokens above */
+  .s-ink { fill: var(--ink); } .s-muted { fill: var(--muted); }
+  .s-keep { fill: var(--keep); } .s-other { fill: var(--other); } .s-gate { fill: var(--gate); }
+  .f-bg { fill: var(--bg); } .f-panel { fill: var(--panel); }
+  .f-keep-soft { fill: var(--keep-soft); } .f-other-soft { fill: var(--other-soft); } .f-gate-soft { fill: var(--gate-soft); }
+  .l-ink { stroke: var(--ink); fill: none; } .l-faint { stroke: var(--faint); fill: none; }
+  .l-keep { stroke: var(--keep); fill: none; } .l-other { stroke: var(--other); fill: none; }
+  .l-gate { stroke: var(--gate); fill: none; } .l-muted { stroke: var(--muted); fill: none; }
+  .t { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .ts { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  /* ---------- paced steps ---------- */
+  section.step { margin-top: 44px; padding-top: 10px; border-top: 2px solid var(--rule); }
+  section.step > h2 { border-top: 0; margin-top: 4px; padding-top: 0; }
+  .part { font: 600 0.78rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.06em;
+          text-transform: uppercase; color: var(--muted); margin: 28px 0 4px; }
+  .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+              font: 600 0.9rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .dots { display: none; flex-wrap: wrap; gap: 2px; }
+  .dot { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
+         display: inline-flex; align-items: center; justify-content: center; }
+  .dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+                 border: 2px solid var(--faint); background: transparent; }
+  .dot.final::before { border-radius: 3px; }
+  .dot.is-open::before { border-color: var(--keep); background: var(--keep-soft); }
+  .dot.is-here::before { border-color: var(--keep); background: var(--keep); }
+  .dot:disabled { cursor: default; }
+  .dot:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; border-radius: 4px; }
+  .checkpoint { background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--other);
+                border-radius: 0 8px 8px 0; padding: 4px 16px 14px; margin: 30px 0 10px; }
+  .checkpoint > h3 { margin-top: 14px; }
+  .checkpoint details { background: var(--bg); }
+  .cp-controls { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px;
+                 font: 0.95rem system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cp-input { width: 9.5em; font: 1rem ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 5px 8px;
+              background: var(--bg); color: var(--ink); border: 1px solid var(--faint); border-radius: 6px; }
+  .btn { font: 600 0.92rem system-ui, -apple-system, "Segoe UI", sans-serif; padding: 6px 12px; border-radius: 6px;
+         border: 1px solid var(--gate); background: var(--gate-soft); color: var(--ink); cursor: pointer; }
+  .btn.quiet { background: transparent; border-color: var(--faint); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn:focus-visible, .cp-input:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; }
+  .cp-feedback { min-height: 1.2em; margin: 6px 0 0; font: 0.95rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-feedback.ok { color: var(--keep); } .cp-feedback.no { color: var(--other); }
+  .stepnav { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+             margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .nav-status { flex: 1 1 200px; color: var(--muted); font: 0.9rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .paced-only { display: none; }
+  .paced .paced-only { display: block; }
+  .paced .dots { display: inline-flex; }
+  .paced .cp-controls, .paced .stepnav { display: flex; }
+  .paced section.step { display: none; border-top: 0; margin-top: 28px; }
+  .paced section.step.is-current { display: block; }
+</style>
+<style>mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container:not([display="true"]){display:inline-block;vertical-align:middle}mjx-assistive-mml{max-width:100%!important}</style>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<h1>Sitting 5: Unitary operations on multiple systems</h1>
+<p class="sub">Lesson 02 (Watrous), “Multiple systems”: the sections “Unitary operations”, “Unitary operations performed independently on individual systems”, “The swap operation” and “Controlled-unitary operations”, with the matching Qiskit operator code. The last sitting of Lesson 02.</p>
+
+<div class="box">
+  <strong>Where we stopped.</strong> Sitting 4 measured joint quantum states, all of them or one part at a time. Sitting 3 met entangled states such as \(|\Phi^+\rangle = \tfrac{1}{\sqrt2}(|00\rangle + |11\rangle)\) and the 2×2 amplitude test \(a_{00}a_{11} - a_{01}a_{10} \neq 0\) that detects them. We have described states and measured them, but have not yet <em>changed</em> a joint quantum state. That is this sitting.
+</div>
+
+<h3>Where we are going</h3>
+<p>The question for the sitting: <em>which operations may we apply to two systems at once, and which of them can create entanglement?</em> Five steps, one idea each:</p>
+<ol class="steps">
+  <li><strong>Unitary operations on the joint system.</strong> Any unitary matrix indexed by \(\Sigma\times\Gamma\) is allowed; for two qubits that is a 4×4 unitary.</li>
+  <li><strong>Independent operations: \(U\otimes V\).</strong> Doing \(U\) to X and \(V\) to Y is the matrix \(U\otimes V\); acting on one system alone is \(U\otimes I\) or \(I\otimes U\).</li>
+  <li><strong>The swap operation.</strong> Exchange the contents of X and Y; it is unitary but not of the form \(U\otimes V\).</li>
+  <li><strong>Controlled-unitary operations.</strong> Apply \(U\) to one system only when the other is \(|1\rangle\); which system is the control changes the matrix.</li>
+  <li><strong>Building entanglement with a unitary.</strong> A controlled-NOT turns the product state \(|+\rangle|0\rangle\) into a Bell state.</li>
+</ol>
+
+<h3>What we need from earlier sittings</h3>
+<ul>
+  <li>A matrix \(U\) is <strong>unitary</strong> when \(U^\dagger U = I\) (equivalently \(UU^\dagger = I\)); \(U^\dagger\) is the conjugate transpose. A unitary is the most general operation a closed quantum system may undergo (Lesson 01).</li>
+  <li>Two systems X (left, classical states \(\Sigma\)) and Y (right, classical states \(\Gamma\)) form the joint system \((\mathsf X,\mathsf Y)\) with classical states \(\Sigma\times\Gamma\). For qubits the basis is \(|00\rangle, |01\rangle, |10\rangle, |11\rangle\), and \(|x\,y\rangle = |x\rangle\otimes|y\rangle\) sits at index \(2x+y\).</li>
+  <li>Tensor products of matrices (Sitting 2): \((A\otimes B)\) has entries \(\langle c\,d|A\otimes B|a\,b\rangle = \langle c|A|a\rangle\langle d|B|b\rangle\), and \((A\otimes B)(C\otimes D) = AC\otimes BD\).</li>
+  <li>Qiskit ordering: the <em>right-most</em> tensor factor is qubit 0. So Y = qubit 0 (the top wire in a Qiskit drawing) and X = qubit 1. <code>Operator(A).tensor(Operator(B))</code> is \(A\otimes B\).</li>
+</ul>
+
+<div class="box keep paced-only">
+  <strong>How this page works.</strong> You see one step at a time. Each step ends with a checkpoint: predict the answer, then type it and press <em>Check</em> (or work it on paper and press <em>I've tried it</em>). That opens the next step. The working stays folded until you open it. You can go back to any earlier step with <em>Back</em> or the dots.
+</div>
+
+<!-- ======================================================= -->
+<section class="step" id="step-1" aria-labelledby="h-step-1">
+<div class="progress"><span class="plabel">Step 1 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-1" tabindex="-1">Step 1: Unitary operations on the joint system</h2>
+
+<p class="part">Intuition</p>
+<p>Nothing new is needed to operate on two systems. The pair \((\mathsf X,\mathsf Y)\) is itself one system whose classical states are the pairs \(ab\). Whatever rule held for one system holds for it: any unitary matrix whose rows and columns are labelled by those pairs is a valid operation. The only care needed is bookkeeping: rows and columns use the same order as the state vectors, \(00, 01, 10, 11\).</p>
+
+<p class="part">The concrete case</p>
+<p>Two qubits, and this 4×4 matrix (rows and columns in the order \(00, 01, 10, 11\)):</p>
+<div class="math-scroll">\[ U = \frac12\begin{pmatrix} 1 & 1 & 1 & 1\\ 1 & i & -1 & -i\\ 1 & -1 & 1 & -1\\ 1 & -i & -1 & i \end{pmatrix}. \]</div>
+<p>Column \(k\) of \(U\) is \(U\) applied to the \(k\)-th basis ket. So reading what \(U\) does to \(|01\rangle\) means reading column “01”, and the amplitude of \(|10\rangle\) in the result is the entry in row “10” of that column.</p>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="The 4 by 4 matrix U as a grid with rows and columns labelled 00, 01, 10, 11. The input ket 01 selects the column labelled 01, which is highlighted; the entry in row 10 of that column is a question mark.">
+  <text x="20" y="28" class="ts s-muted" font-size="13">columns = inputs</text>
+  <text x="20" y="46" class="ts s-muted" font-size="13">rows = outputs</text>
+  <!-- column labels -->
+  <g class="t" font-size="14" text-anchor="middle">
+    <text x="200" y="70" class="s-muted">00</text>
+    <text x="270" y="70" class="s-keep" font-weight="700">01</text>
+    <text x="340" y="70" class="s-muted">10</text>
+    <text x="410" y="70" class="s-muted">11</text>
+  </g>
+  <!-- row labels -->
+  <g class="t" font-size="14" text-anchor="end">
+    <text x="150" y="110" class="s-muted">00</text>
+    <text x="150" y="160" class="s-muted">01</text>
+    <text x="150" y="210" class="s-other" font-weight="700">10</text>
+    <text x="150" y="260" class="s-muted">11</text>
+  </g>
+  <!-- highlighted column -->
+  <rect x="240" y="82" width="60" height="196" rx="6" class="f-keep-soft"/>
+  <rect x="240" y="82" width="60" height="196" rx="6" class="l-keep" stroke-width="1.5"/>
+  <!-- grid entries (times 1/2) -->
+  <g class="t s-ink" font-size="15" text-anchor="middle">
+    <text x="200" y="110">1</text><text x="270" y="110">1</text><text x="340" y="110">1</text><text x="410" y="110">1</text>
+    <text x="200" y="160">1</text><text x="270" y="160">i</text><text x="340" y="160">−1</text><text x="410" y="160">−i</text>
+    <text x="200" y="210">1</text><text x="340" y="210">1</text><text x="410" y="210">−1</text>
+    <text x="200" y="260">1</text><text x="270" y="260">−i</text><text x="340" y="260">−1</text><text x="410" y="260">i</text>
+  </g>
+  <rect x="250" y="190" width="40" height="28" rx="4" class="f-other-soft"/>
+  <text x="270" y="210" class="t s-other" font-size="16" text-anchor="middle" font-weight="700">?</text>
+  <text x="30" y="186" class="t s-ink" font-size="20">U = ½ ×</text>
+  <!-- bracket -->
+  <path d="M182 84 L176 84 L176 276 L182 276" class="l-ink" stroke-width="1.5"/>
+  <path d="M432 84 L438 84 L438 276 L432 276" class="l-ink" stroke-width="1.5"/>
+  <!-- input arrow -->
+  <text x="270" y="22" class="t s-gate" font-size="15" text-anchor="middle">input |01⟩</text>
+  <line x1="270" y1="30" x2="270" y2="54" class="l-gate" stroke-width="2"/>
+  <path d="M264 48 L270 56 L276 48" class="l-gate" stroke-width="2"/>
+  <!-- right notes -->
+  <text x="460" y="110" class="ts s-keep" font-size="13">teal column = U|01⟩</text>
+  <text x="460" y="150" class="ts s-other" font-size="13">amber cell = amplitude</text>
+  <text x="460" y="167" class="ts s-other" font-size="13">of |10⟩ in U|01⟩</text>
+  <text x="460" y="210" class="ts s-muted" font-size="13">order of rows and columns</text>
+  <text x="460" y="227" class="ts s-muted" font-size="13">= order of the basis:</text>
+  <text x="460" y="244" class="t s-muted" font-size="13">00, 01, 10, 11</text>
+</svg>
+<figcaption>The input ket picks a column (teal); each row of that column is one output amplitude. The amber cell, \(\langle 10|U|01\rangle\), is yours to predict at the checkpoint.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>Let X have classical state set \(\Sigma\) and Y have \(\Gamma\). A <strong>unitary operation on \((\mathsf X,\mathsf Y)\)</strong> is a square matrix \(U\) whose rows and columns are labelled by \(\Sigma\times\Gamma\) (in the same order as state vectors), with</p>
+<div class="math-scroll">\[ U^\dagger U = I_{\Sigma\times\Gamma}. \]</div>
+<p>It sends the state \(|\psi\rangle\) to \(U|\psi\rangle\). The entry \(\langle c\,d|U|a\,b\rangle\) (row \(cd\), column \(ab\)) is the amplitude of \(|c\,d\rangle\) in \(U|a\,b\rangle\). For two qubits \(U\) is 4×4; for \(\Sigma = \{1,2,3\}\), \(\Gamma = \{0,1\}\) (the source's example) it is 6×6 with order \((1,0),(1,1),(2,0),(2,1),(3,0),(3,1)\).</p>
+
+<p class="part">Derivation</p>
+<h3>Why it must be unitary: it keeps the length 1</h3>
+<ol>
+  <li>A state is a unit vector, \(\langle\psi|\psi\rangle = 1\), because its squared amplitudes are the probabilities of a full standard-basis measurement (Sitting 4) and must add to 1.</li>
+  <li>After the operation the squared length is \(\|U|\psi\rangle\|^2 = (\text{bra of }U|\psi\rangle)(U|\psi\rangle) = \langle\psi|U^\dagger U|\psi\rangle\).</li>
+  <li>With \(U^\dagger U = I\) this is \(\langle\psi|\psi\rangle = 1\). So the output is again a valid state, for every input. Unitary matrices are exactly the matrices that keep every length (Lesson 01), so no other linear operation is allowed.</li>
+</ol>
+<h3>Reading off one output</h3>
+<p>Take \(|00\rangle\) as input: it picks column 00, so \(U|00\rangle = \tfrac12(|00\rangle + |01\rangle + |10\rangle + |11\rangle)\), which is \(|+\rangle\otimes|+\rangle\). A matrix on the joint system can do something as plain as this, or something that mixes the two systems thoroughly.</p>
+
+<p class="part">Verification</p>
+<p>\(U^\dagger U = I\) says the columns are orthonormal. Check two of the conditions by hand (the inner product conjugates the left column):</p>
+<ul>
+  <li>Column 00 with column 01: \(\tfrac14\big(1\cdot 1 + 1\cdot i + 1\cdot(-1) + 1\cdot(-i)\big) = \tfrac14(1 + i - 1 - i) = 0\).</li>
+  <li>Column 01 with itself: \(\tfrac14\big(|1|^2 + |i|^2 + |-1|^2 + |-i|^2\big) = \tfrac14\cdot 4 = 1\).</li>
+  <li>Column 01 with column 11: conjugate of \((1, i, -1, -i)\) is \((1, -i, -1, i)\); times \((1, -i, -1, i)\) entry by entry: \(\tfrac14(1 + (-i)^2 + 1 + i^2) = \tfrac14(1 - 1 + 1 - 1) = 0\).</li>
+</ul>
+<p>The code checks all sixteen conditions at once with <code>Operator(U).is_unitary()</code>.</p>
+
+<p class="part">What it means</p>
+<p>Any such matrix is a legitimate thing to do to two qubits, whether or not it can be broken into pieces acting on each qubit. (This particular \(U\) is the two-qubit quantum Fourier transform, which returns in later lessons.) Operations that are both deterministic and unitary, such as the three-qubit “add 1 mod 8” permutation \(\sum_{k}|(k+1)\bmod 8\rangle\langle k|\), are called <strong>reversible</strong>: their inverse is the conjugate transpose, here “subtract 1 mod 8”.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: an operation on \((\mathsf X,\mathsf Y)\) is any unitary indexed by \(\Sigma\times\Gamma\) in the usual order; column \(ab\) is the image of \(|ab\rangle\), and unitarity keeps every state a unit vector.</p>
+
+<div class="checkpoint" data-answer="-0.5" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>For the matrix \(U\) above, what is the amplitude of \(|10\rangle\) in \(U|01\rangle\) (the amber cell)? And what is the probability of seeing 10 if you then measure both qubits?</p>
+  <div class="cp-controls">
+    <label>amplitude = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.5"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(\langle 10|U|01\rangle = -\tfrac12\); probability \(\big|-\tfrac12\big|^2 = \tfrac14\).</strong></p>
+    <p>Column 01 of the matrix inside the \(\tfrac12\) is \((1, i, -1, -i)\), read down the rows \(00, 01, 10, 11\). The row-10 entry is \(-1\), so with the factor \(\tfrac12\) the amplitude is \(-\tfrac12\). The whole output is</p>
+    <div class="math-scroll">\[ U|01\rangle = \tfrac12|00\rangle + \tfrac{i}{2}|01\rangle - \tfrac12|10\rangle - \tfrac{i}{2}|11\rangle , \]</div>
+    <p>and its squared amplitudes are \(\tfrac14\) each, adding to 1, as unitarity promised. A common slip is to read row 01 of column 10 instead (that is \(\langle 01|U|10\rangle\), also \(-\tfrac12\) here, but only by luck: \(U\) is symmetric). The rule is always <em>column = input, row = output</em>.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 1</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson02_colab.py</code>; this sitting alone is <code>code_sections/sitting5.py</code> after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># LESSON 02, SITTING 5: unitary operations on multiple systems</span>
+<span class="c1"># Runs after setup.py only. Helper names start with s5_.</span>
+<span class="c1"># Ordering: |x y&gt; = |x&gt; ⊗ |y&gt;, basis index 2x + y.</span>
+<span class="c1"># In Qiskit, Y (right) = qubit 0, X (left) = qubit 1.</span>
+<span class="c1"># ============================================================</span>
+<span class="n">s5_I</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">s5_X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]])</span>
+<span class="n">s5_Z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]])</span>
+<span class="n">s5_H</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">s5_P0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]])</span>               <span class="c1"># |0&gt;&lt;0|</span>
+<span class="n">s5_P1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]])</span>               <span class="c1"># |1&gt;&lt;1|</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s5_ket</span><span class="p">(</span><span class="n">label</span><span class="p">):</span>
+    <span class="c1"># |x y&gt; as a numpy column (4 entries, index 2x + y)</span>
+    <span class="k">return</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s5_amps</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+    <span class="c1"># round amplitudes for printing (drop a zero imaginary part; +0 removes &quot;-0&quot;)</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">real</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">imag</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span><span class="p">)</span> <span class="o">+</span> <span class="mi">0</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 1: Unitary operations on the joint system&quot;</span><span class="p">)</span>
+<span class="n">s5_U</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span>  <span class="mi">1</span><span class="p">,</span>   <span class="mi">1</span><span class="p">,</span>   <span class="mi">1</span><span class="p">],</span>
+                       <span class="p">[</span><span class="mi">1</span><span class="p">,</span>  <span class="mi">1</span><span class="n">j</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>  <span class="o">-</span><span class="mi">1</span><span class="n">j</span><span class="p">],</span>
+                       <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>   <span class="mi">1</span><span class="p">,</span>  <span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+                       <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="n">j</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>   <span class="mi">1</span><span class="n">j</span><span class="p">]])</span>      <span class="c1"># rows/cols in the order 00, 01, 10, 11</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;U†U = I ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">s5_U</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">s5_U</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Operator(U).is_unitary():&quot;</span><span class="p">,</span> <span class="n">Operator</span><span class="p">(</span><span class="n">s5_U</span><span class="p">)</span><span class="o">.</span><span class="n">is_unitary</span><span class="p">())</span>
+<span class="n">s5_out</span> <span class="o">=</span> <span class="n">s5_U</span> <span class="o">@</span> <span class="n">s5_ket</span><span class="p">(</span><span class="s2">&quot;01&quot;</span><span class="p">)</span>                    <span class="c1"># U|01&gt; = column 1 of U</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;U|01&gt; amplitudes [00, 01, 10, 11]:&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_out</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;amplitude of |10&gt; = &lt;10|U|01&gt; =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_out</span><span class="p">[</span><span class="mi">2</span><span class="p">]))</span>   <span class="c1"># -0.5</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;norm before:&quot;</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">&quot;  norm after:&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">s5_out</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+
+============================================================
+Step 1: Unitary operations on the joint system
+============================================================
+U†U = I ? True
+Operator(U).is_unitary(): True
+U|01&gt; amplitudes [00, 01, 10, 11]: [ 0.5+0.j   0. +0.5j -0.5+0.j   0. -0.5j]
+amplitude of |10&gt; = &lt;10|U|01&gt; = -0.5
+norm before: 1.0   norm after: 1.0
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-2" aria-labelledby="h-step-2">
+<div class="progress"><span class="plabel">Step 2 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-2" tabindex="-1">Step 2: Independent operations: \(U\otimes V\)</h2>
+
+<p class="part">Intuition</p>
+<p>Often we act on each system separately: one gate on X, another on Y, and they never interact. In Sitting 2 the probabilistic version of this was the tensor product of two stochastic matrices. The quantum rule is the same: doing \(U\) to X and \(V\) to Y is the single 4×4 matrix \(U\otimes V\). Doing nothing to a system is the identity, so “act on X only” is \(U\otimes I\), and “act on Y only” is \(I\otimes U\).</p>
+
+<p class="part">The concrete case</p>
+<p>Apply a Hadamard to one qubit of \(|00\rangle\), first to X, then (instead) to Y.</p>
+
+<figure>
+<svg viewBox="0 0 640 250" role="img" aria-label="Two circuits drawn the Qiskit way, Y on the top wire as qubit 0 and X on the bottom wire as qubit 1. Left: H on X, matrix H tensor I, takes ket 00 to ket plus ket 0. Right: H on Y, matrix I tensor H, takes ket 00 to ket 0 ket plus.">
+  <text x="160" y="24" class="ts s-ink" font-size="15" font-weight="600" text-anchor="middle">H on X:  H ⊗ I   (qc.h(1))</text>
+  <text x="480" y="24" class="ts s-ink" font-size="15" font-weight="600" text-anchor="middle">H on Y:  I ⊗ H   (qc.h(0))</text>
+  <!-- left circuit -->
+  <text x="20" y="74" class="t s-muted" font-size="13">Y (q0)</text>
+  <text x="20" y="144" class="t s-muted" font-size="13">X (q1)</text>
+  <text x="76" y="74" class="t s-ink" font-size="14">|0⟩</text>
+  <text x="76" y="144" class="t s-ink" font-size="14">|0⟩</text>
+  <line x1="104" y1="70" x2="250" y2="70" class="l-ink" stroke-width="1.5"/>
+  <line x1="104" y1="140" x2="250" y2="140" class="l-ink" stroke-width="1.5"/>
+  <rect x="155" y="122" width="36" height="36" rx="4" class="f-gate-soft"/>
+  <rect x="155" y="122" width="36" height="36" rx="4" class="l-gate" stroke-width="1.5"/>
+  <text x="173" y="146" class="t s-gate" font-size="16" text-anchor="middle">H</text>
+  <text x="256" y="74" class="t s-ink" font-size="14">|0⟩</text>
+  <text x="256" y="144" class="t s-keep" font-size="14" font-weight="700">|+⟩</text>
+  <!-- right circuit -->
+  <text x="340" y="74" class="t s-muted" font-size="13">Y (q0)</text>
+  <text x="340" y="144" class="t s-muted" font-size="13">X (q1)</text>
+  <text x="396" y="74" class="t s-ink" font-size="14">|0⟩</text>
+  <text x="396" y="144" class="t s-ink" font-size="14">|0⟩</text>
+  <line x1="424" y1="70" x2="570" y2="70" class="l-ink" stroke-width="1.5"/>
+  <line x1="424" y1="140" x2="570" y2="140" class="l-ink" stroke-width="1.5"/>
+  <rect x="475" y="52" width="36" height="36" rx="4" class="f-gate-soft"/>
+  <rect x="475" y="52" width="36" height="36" rx="4" class="l-gate" stroke-width="1.5"/>
+  <text x="493" y="76" class="t s-gate" font-size="16" text-anchor="middle">H</text>
+  <text x="576" y="74" class="t s-keep" font-size="14" font-weight="700">|+⟩</text>
+  <text x="576" y="144" class="t s-ink" font-size="14">|0⟩</text>
+  <!-- results -->
+  <text x="160" y="196" class="t s-ink" font-size="14" text-anchor="middle">|+⟩|0⟩ = (|00⟩ + |10⟩)/√2</text>
+  <text x="160" y="220" class="t s-muted" font-size="13" text-anchor="middle">amplitudes (0.707, 0, 0.707, 0)</text>
+  <text x="480" y="196" class="t s-ink" font-size="14" text-anchor="middle">|0⟩|+⟩ = (|00⟩ + |01⟩)/√2</text>
+  <text x="480" y="220" class="t s-muted" font-size="13" text-anchor="middle">amplitudes (0.707, 0.707, 0, 0)</text>
+  <line x1="320" y1="40" x2="320" y2="232" class="l-faint" stroke-width="1" stroke-dasharray="4 4"/>
+</svg>
+<figcaption>Drawn the Qiskit way: Y is qubit 0 on the top wire, X is qubit 1 below. Blue: the gate. Teal: the system that changed. In the ket \(|x\,y\rangle\), X is still written on the left.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>If \(U\) acts on X (rows and columns labelled by \(\Sigma\)) and \(V\) acts on Y (labelled by \(\Gamma\)), performing them independently is the operation</p>
+<div class="math-scroll">\[ U\otimes V, \qquad \langle c\,d|\,U\otimes V\,|a\,b\rangle = \langle c|U|a\rangle\,\langle d|V|b\rangle . \]</div>
+<p>Acting on X only: \(U\otimes I_{\mathsf Y}\). Acting on Y only: \(I_{\mathsf X}\otimes U\). Here \(I_{\mathsf Y}\) is the identity matrix of size \(|\Gamma|\) (“do nothing to Y”). With more systems the same holds factor by factor: \(U_{n-1}\otimes\cdots\otimes U_0\).</p>
+
+<p class="part">Derivation</p>
+<h3>1. It acts on each factor separately</h3>
+<div class="math-scroll">\[ (U\otimes V)\big(|\phi\rangle\otimes|\psi\rangle\big) = U|\phi\rangle\otimes V|\psi\rangle . \]</div>
+<p>This is the mixed-product rule \((A\otimes B)(C\otimes D) = AC\otimes BD\) from Sitting 2, with \(C = |\phi\rangle\) and \(D = |\psi\rangle\) viewed as one-column matrices.</p>
+<h3>2. It is unitary</h3>
+<ol>
+  <li>The dagger passes through the tensor product: \((U\otimes V)^\dagger = U^\dagger\otimes V^\dagger\) (conjugate each entry \(\langle c|U|a\rangle\langle d|V|b\rangle\) and swap row with column: both sides give \(\overline{\langle a|U|c\rangle}\;\overline{\langle b|V|d\rangle}\)).</li>
+  <li>Mixed product: \((U^\dagger\otimes V^\dagger)(U\otimes V) = U^\dagger U\otimes V^\dagger V\).</li>
+  <li>Each factor is unitary: \(= I_{\mathsf X}\otimes I_{\mathsf Y}\).</li>
+  <li>A tensor product of identities is the identity of the product size: \(= I\). So \(U\otimes V\) is unitary.</li>
+</ol>
+<h3>3. The worked case</h3>
+<div class="math-scroll">\[ H\otimes I = \frac{1}{\sqrt2}\begin{pmatrix}1&0&1&0\\0&1&0&1\\1&0&-1&0\\0&1&0&-1\end{pmatrix}, \qquad
+I\otimes H = \frac{1}{\sqrt2}\begin{pmatrix}1&1&0&0\\1&-1&0&0\\0&0&1&1\\0&0&1&-1\end{pmatrix}. \]</div>
+<p>Column 00 of each gives the figure's outputs: \((H\otimes I)|00\rangle = H|0\rangle\otimes|0\rangle = \tfrac{1}{\sqrt2}(|00\rangle + |10\rangle)\) and \((I\otimes H)|00\rangle = |0\rangle\otimes H|0\rangle = \tfrac{1}{\sqrt2}(|00\rangle + |01\rangle)\). Notice the shapes: \(H\otimes I\) spreads each \(H\) entry over a 2×2 identity block; \(I\otimes H\) is block-diagonal with a copy of \(H\) in each block.</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Dimensions: \(2\times2\) tensor \(2\times2\) gives \(4\times4\), matching four basis kets.</li>
+  <li>Unitarity of \(H\otimes I\): columns 00 and 10 are \(\tfrac1{\sqrt2}(1,0,1,0)\) and \(\tfrac1{\sqrt2}(1,0,-1,0)\); their inner product is \(\tfrac12(1 - 1) = 0\) and each has length \(\sqrt{\tfrac12+\tfrac12} = 1\).</li>
+  <li>Qiskit: a circuit with <code>qc.h(1)</code> has <code>Operator(qc)</code> equal to \(H\otimes I\), and <code>qc.h(0)</code> gives \(I\otimes H\), because X is qubit 1 and Y is qubit 0 (code below).</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>Physically, \(U\otimes V\) is two separate devices, one on each system, with no interaction. The order of the factors is a <em>labelling</em> choice (X written left), not a time order: \(U\otimes V = (U\otimes I)(I\otimes V) = (I\otimes V)(U\otimes I)\), so the two gates can be applied in either order or at the same time.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: separate operations combine by the tensor product, \(U\otimes V\), which is unitary and acts factor by factor; “only on X” is \(U\otimes I\), “only on Y” is \(I\otimes U\).</p>
+
+<div class="checkpoint" data-answer="0" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Compute \((I\otimes X)|01\rangle\), where \(X\) is the Pauli NOT gate. The result is a single basis ket \(|x\,y\rangle\): type its two bits (for example <code>10</code>).</p>
+  <div class="cp-controls">
+    <label>|x y⟩ = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 10"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\((I\otimes X)|01\rangle = |00\rangle\).</strong></p>
+    <div class="math-scroll">\[ (I\otimes X)\big(|0\rangle\otimes|1\rangle\big) = I|0\rangle\otimes X|1\rangle = |0\rangle\otimes|0\rangle = |00\rangle . \]</div>
+    <p>The \(I\) sits on the left, so X (the left qubit) is untouched, and the NOT flips Y (the right qubit) from 1 to 0. If you wrote \(|11\rangle\), you flipped the left qubit instead: that is \((X\otimes I)|01\rangle\). In Qiskit, \(I\otimes X\) is <code>qc.x(0)</code>.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson02_colab.py</code>; this sitting alone is <code>code_sections/sitting5.py</code> after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 2: Independent operations: U ⊗ V&quot;</span><span class="p">)</span>
+<span class="n">s5_HI</span> <span class="o">=</span> <span class="n">Operator</span><span class="p">(</span><span class="n">s5_H</span><span class="p">)</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_I</span><span class="p">))</span>    <span class="c1"># H ⊗ I: H on X (left)</span>
+<span class="n">s5_IH</span> <span class="o">=</span> <span class="n">Operator</span><span class="p">(</span><span class="n">s5_I</span><span class="p">)</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_H</span><span class="p">))</span>    <span class="c1"># I ⊗ H: H on Y (right)</span>
+<span class="n">s5_qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span> <span class="n">s5_qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>            <span class="c1"># Qiskit: X is qubit 1</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;H on qubit 1 equals H ⊗ I ?&quot;</span><span class="p">,</span> <span class="n">Operator</span><span class="p">(</span><span class="n">s5_qc</span><span class="p">)</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">s5_HI</span><span class="p">))</span>
+<span class="n">s5_qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span> <span class="n">s5_qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>            <span class="c1"># Qiskit: Y is qubit 0</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;H on qubit 0 equals I ⊗ H ?&quot;</span><span class="p">,</span> <span class="n">Operator</span><span class="p">(</span><span class="n">s5_qc</span><span class="p">)</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">s5_IH</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(H⊗I)|00&gt; =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_HI</span><span class="o">.</span><span class="n">data</span> <span class="o">@</span> <span class="n">s5_ket</span><span class="p">(</span><span class="s2">&quot;00&quot;</span><span class="p">)),</span> <span class="s2">&quot; = |+&gt;|0&gt;&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(I⊗H)|00&gt; =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_IH</span><span class="o">.</span><span class="n">data</span> <span class="o">@</span> <span class="n">s5_ket</span><span class="p">(</span><span class="s2">&quot;00&quot;</span><span class="p">)),</span> <span class="s2">&quot; = |0&gt;|+&gt;&quot;</span><span class="p">)</span>
+<span class="c1"># (U⊗V)(|φ&gt;⊗|ψ&gt;) = U|φ&gt; ⊗ V|ψ&gt;, checked on random-ish inputs</span>
+<span class="n">s5_phi</span><span class="p">,</span> <span class="n">s5_psi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.8</span><span class="n">j</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">s5_lhs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">s5_H</span><span class="p">,</span> <span class="n">s5_Z</span><span class="p">)</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">s5_phi</span><span class="p">,</span> <span class="n">s5_psi</span><span class="p">)</span>
+<span class="n">s5_rhs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">s5_H</span> <span class="o">@</span> <span class="n">s5_phi</span><span class="p">,</span> <span class="n">s5_Z</span> <span class="o">@</span> <span class="n">s5_psi</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(H⊗Z)(φ⊗ψ) = Hφ ⊗ Zψ ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">s5_lhs</span><span class="p">,</span> <span class="n">s5_rhs</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;H⊗Z unitary ?&quot;</span><span class="p">,</span> <span class="n">Operator</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">s5_H</span><span class="p">,</span> <span class="n">s5_Z</span><span class="p">))</span><span class="o">.</span><span class="n">is_unitary</span><span class="p">())</span>
+<span class="n">s5_out</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s2">&quot;01&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_I</span><span class="p">)</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_X</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(I⊗X)|01&gt; =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_out</span><span class="o">.</span><span class="n">data</span><span class="p">),</span> <span class="s2">&quot; = |00&gt;&quot;</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">s5_out</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s2">&quot;latex&quot;</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+
+============================================================
+Step 2: Independent operations: U ⊗ V
+============================================================
+H on qubit 1 equals H ⊗ I ? True
+H on qubit 0 equals I ⊗ H ? True
+(H⊗I)|00&gt; = [0.7071 0.     0.7071 0.    ]  = |+&gt;|0&gt;
+(I⊗H)|00&gt; = [0.7071 0.7071 0.     0.    ]  = |0&gt;|+&gt;
+(H⊗Z)(φ⊗ψ) = Hφ ⊗ Zψ ? True
+H⊗Z unitary ? True
+(I⊗X)|01&gt; = [1. 0. 0. 0.]  = |00&gt;
+</pre><div class="out out-math">\[ |00\rangle\]</div></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-3" aria-labelledby="h-step-3">
+<div class="progress"><span class="plabel">Step 3 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-3" tabindex="-1">Step 3: The swap operation</h2>
+
+<p class="part">Intuition</p>
+<p>Suppose X and Y have the same classical state set \(\Sigma\). The <strong>swap</strong> exchanges their contents: whatever was in X is now in Y and vice versa. The systems stay where they are (X still on the left); only their contents move. It is a clean example of an operation on the pair that is not built from separate operations on each.</p>
+
+<p class="part">The concrete case</p>
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Left: crossing wires carry phi from X to Y and psi from Y to X. Right: the swap on the four basis kets: 00 to 00, 01 to 10, 10 to 01, 11 to 11.">
+  <text x="20" y="64" class="t s-muted" font-size="13">X</text>
+  <text x="20" y="154" class="t s-muted" font-size="13">Y</text>
+  <text x="44" y="64" class="t s-keep" font-size="15">|φ⟩</text>
+  <text x="44" y="154" class="t s-other" font-size="15">|ψ⟩</text>
+  <line x1="78" y1="60" x2="120" y2="60" class="l-keep" stroke-width="2"/>
+  <line x1="78" y1="150" x2="120" y2="150" class="l-other" stroke-width="2"/>
+  <path d="M120 60 C 160 60, 170 150, 210 150" class="l-keep" stroke-width="2"/>
+  <path d="M120 150 C 160 150, 170 60, 210 60" class="l-other" stroke-width="2"/>
+  <line x1="210" y1="60" x2="250" y2="60" class="l-other" stroke-width="2"/>
+  <line x1="210" y1="150" x2="250" y2="150" class="l-keep" stroke-width="2"/>
+  <text x="256" y="64" class="t s-other" font-size="15">|ψ⟩</text>
+  <text x="256" y="154" class="t s-keep" font-size="15">|φ⟩</text>
+  <text x="150" y="200" class="ts s-muted" font-size="13" text-anchor="middle">contents cross; X stays on the left</text>
+  <!-- basis map -->
+  <text x="470" y="30" class="ts s-ink" font-size="14" font-weight="600" text-anchor="middle">on basis kets |a b⟩ → |b a⟩</text>
+  <g class="t" font-size="15">
+    <text x="390" y="70" class="s-ink">|00⟩</text><text x="530" y="70" class="s-ink">|00⟩</text>
+    <text x="390" y="110" class="s-ink">|01⟩</text><text x="530" y="110" class="s-ink">|01⟩</text>
+    <text x="390" y="150" class="s-ink">|10⟩</text><text x="530" y="150" class="s-ink">|10⟩</text>
+    <text x="390" y="190" class="s-ink">|11⟩</text><text x="530" y="190" class="s-ink">|11⟩</text>
+  </g>
+  <line x1="432" y1="65" x2="522" y2="65" class="l-faint" stroke-width="1.5"/>
+  <line x1="432" y1="185" x2="522" y2="185" class="l-faint" stroke-width="1.5"/>
+  <line x1="432" y1="105" x2="522" y2="145" class="l-gate" stroke-width="2"/>
+  <line x1="432" y1="145" x2="522" y2="105" class="l-gate" stroke-width="2"/>
+</svg>
+<figcaption>Left: teal content \(|\phi\rangle\) starts in X, amber \(|\psi\rangle\) in Y; after the swap they have changed places. Right: on basis kets, only \(|01\rangle\) and \(|10\rangle\) move (blue); \(|00\rangle\) and \(|11\rangle\) are left alone (grey).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>For all classical states \(a, b\in\Sigma\):</p>
+<div class="math-scroll">\[ \mathrm{SWAP}\,|a\rangle|b\rangle = |b\rangle|a\rangle, \qquad \mathrm{SWAP} = \sum_{c,d\in\Sigma} |c\rangle\langle d|\otimes|d\rangle\langle c| . \]</div>
+<p>For qubits (order \(00, 01, 10, 11\)):</p>
+<div class="math-scroll">\[ \mathrm{SWAP} = \begin{pmatrix}1&0&0&0\\0&0&1&0\\0&1&0&0\\0&0&0&1\end{pmatrix}. \]</div>
+
+<p class="part">Derivation</p>
+<h3>1. The Dirac sum really swaps</h3>
+<p>Apply one term to \(|a\rangle|b\rangle\): \(\big(|c\rangle\langle d|\otimes|d\rangle\langle c|\big)|a\rangle|b\rangle = |c\rangle\langle d|a\rangle\otimes|d\rangle\langle c|b\rangle\). The number \(\langle d|a\rangle\) is 1 if \(d = a\) and 0 otherwise; \(\langle c|b\rangle\) is 1 only if \(c = b\). So exactly one term of the sum survives, \(c = b,\ d = a\), and it gives \(|b\rangle|a\rangle\).</p>
+<h3>2. The matrix</h3>
+<p>Column \(ab\) is the image of \(|ab\rangle\). Column 01 must be \(|10\rangle\), so its 1 sits in row 10 (the third row); column 10 has its 1 in row 01. Columns 00 and 11 are unchanged. That is the matrix above.</p>
+<h3>3. On any product state, and on any state</h3>
+<p>By linearity, \(\mathrm{SWAP}(|\phi\rangle\otimes|\psi\rangle) = \sum_{a,b}\phi_a\psi_b\,|b\rangle|a\rangle = |\psi\rangle\otimes|\phi\rangle\). For a general state \(\sum a_{xy}|xy\rangle\), the swap moves amplitude \(a_{xy}\) to position \(yx\): the amplitude list \((a_{00}, a_{01}, a_{10}, a_{11})\) becomes \((a_{00}, a_{10}, a_{01}, a_{11})\).</p>
+<h3>4. SWAP is not \(A\otimes B\)</h3>
+<ol>
+  <li>Suppose \(\mathrm{SWAP} = A\otimes B\) for some 2×2 matrices \(A\), \(B\).</li>
+  <li>From \(|00\rangle\mapsto|00\rangle\): \(A|0\rangle\otimes B|0\rangle = |0\rangle\otimes|0\rangle\), so \(A|0\rangle\) is a nonzero multiple of \(|0\rangle\).</li>
+  <li>From \(|01\rangle\mapsto|10\rangle\): \(A|0\rangle\otimes B|1\rangle = |1\rangle\otimes|0\rangle\), so \(A|0\rangle\) is a nonzero multiple of \(|1\rangle\).</li>
+  <li>A nonzero vector cannot be a multiple of both \(|0\rangle\) and \(|1\rangle\). Contradiction, so no such \(A, B\) exist.</li>
+</ol>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Unitary: its columns are the four basis kets in a new order, which are orthonormal. Also \(\mathrm{SWAP}^2 = I\) (swapping twice restores everything) and \(\mathrm{SWAP}^\dagger = \mathrm{SWAP}\), so \(\mathrm{SWAP}^\dagger\mathrm{SWAP} = I\).</li>
+  <li>Example: \(\mathrm{SWAP}\,\big(|0\rangle\otimes|+\rangle\big) = |+\rangle\otimes|0\rangle\): amplitudes \((0.707, 0.707, 0, 0)\) become \((0.707, 0, 0.707, 0)\), entries 01 and 10 exchanged.</li>
+  <li>Qiskit: <code>qc.swap(0, 1)</code> gives exactly this matrix. SWAP is symmetric in its two qubits, so <code>swap(1, 0)</code> is the same.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>SWAP is the operation to move a qubit's state from one place to another, for example to bring two qubits next to each other on hardware with limited connections. It takes product states to product states, so it never creates entanglement, yet it cannot be done by separate local gates: “not a tensor product” and “creates entanglement” are different things.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: \(\mathrm{SWAP}|a\rangle|b\rangle = |b\rangle|a\rangle\) exchanges the contents of X and Y; it is unitary and self-inverse but not of the form \(A\otimes B\).</p>
+
+<div class="checkpoint" data-answer="0.6" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Apply SWAP to \(|\psi\rangle = 0.6\,|01\rangle + 0.8\,|11\rangle\). What is the amplitude of \(|10\rangle\) in the result?</p>
+  <div class="cp-controls">
+    <label>amplitude of |10⟩ = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.5"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>0.6. The result is \(0.6\,|10\rangle + 0.8\,|11\rangle\).</strong></p>
+    <p>Swap the two symbols in each term: \(|01\rangle\mapsto|10\rangle\) and \(|11\rangle\mapsto|11\rangle\). Amplitudes \((0, 0.6, 0, 0.8)\) become \((0, 0, 0.6, 0.8)\).</p>
+    <p>The product view says the same thing: \(|\psi\rangle = (0.6|0\rangle + 0.8|1\rangle)\otimes|1\rangle\), and swapping the factors gives \(|1\rangle\otimes(0.6|0\rangle + 0.8|1\rangle) = 0.6|10\rangle + 0.8|11\rangle\). The \(|11\rangle\) amplitude stays 0.8 because SWAP leaves \(|11\rangle\) fixed.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 3</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson02_colab.py</code>; this sitting alone is <code>code_sections/sitting5.py</code> after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 3: The swap operation&quot;</span><span class="p">)</span>
+<span class="n">s5_qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span> <span class="n">s5_qc</span><span class="o">.</span><span class="n">swap</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">s5_SWAP</span> <span class="o">=</span> <span class="n">Operator</span><span class="p">(</span><span class="n">s5_qc</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;SWAP matrix (order 00, 01, 10, 11):&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">s5_SWAP</span><span class="o">.</span><span class="n">real</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+<span class="n">s5_sum</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">s5_ket</span><span class="p">(</span><span class="n">c</span><span class="p">),</span> <span class="n">s5_ket</span><span class="p">(</span><span class="n">d</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">s5_ket</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">s5_ket</span><span class="p">(</span><span class="n">c</span><span class="p">)))</span>
+             <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="s2">&quot;01&quot;</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="s2">&quot;01&quot;</span><span class="p">)</span>       <span class="c1"># Σ |c&gt;&lt;d| ⊗ |d&gt;&lt;c|</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Σ_cd |c&gt;&lt;d|⊗|d&gt;&lt;c| = SWAP ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">s5_sum</span><span class="p">,</span> <span class="n">s5_SWAP</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;SWAP·SWAP = I ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">s5_SWAP</span> <span class="o">@</span> <span class="n">s5_SWAP</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span>
+<span class="c1"># operator-Schmidt rank: 1 would mean SWAP = A ⊗ B for some A, B</span>
+<span class="n">s5_R</span> <span class="o">=</span> <span class="n">s5_SWAP</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;operator-Schmidt rank of SWAP:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">matrix_rank</span><span class="p">(</span><span class="n">s5_R</span><span class="p">),</span> <span class="s2">&quot;(not 1, so not A⊗B)&quot;</span><span class="p">)</span>
+<span class="n">s5_in</span> <span class="o">=</span> <span class="n">Statevector</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">])</span>          <span class="c1"># 0.6|01&gt; + 0.8|11&gt; = (0.6|0&gt;+0.8|1&gt;)⊗|1&gt;</span>
+<span class="n">s5_out</span> <span class="o">=</span> <span class="n">s5_in</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">s5_qc</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;SWAP(0.6|01&gt; + 0.8|11&gt;) =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_out</span><span class="o">.</span><span class="n">data</span><span class="p">))</span>
+<span class="n">display</span><span class="p">(</span><span class="n">s5_out</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s2">&quot;latex&quot;</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+
+============================================================
+Step 3: The swap operation
+============================================================
+SWAP matrix (order 00, 01, 10, 11):
+[[1 0 0 0]
+ [0 0 1 0]
+ [0 1 0 0]
+ [0 0 0 1]]
+Σ_cd |c&gt;&lt;d|⊗|d&gt;&lt;c| = SWAP ? True
+SWAP·SWAP = I ? True
+operator-Schmidt rank of SWAP: 4 (not 1, so not A⊗B)
+SWAP(0.6|01&gt; + 0.8|11&gt;) = [0.  0.  0.6 0.8]
+</pre><div class="out out-math">\[\frac{3}{5} |10\rangle+\frac{4}{5} |11\rangle\]</div></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-4" aria-labelledby="h-step-4">
+<div class="progress"><span class="plabel">Step 4 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-4" tabindex="-1">Step 4: Controlled-unitary operations</h2>
+
+<p class="part">Intuition</p>
+<p>A controlled-\(U\) uses one qubit as a switch. If the <strong>control</strong> qubit is \(|0\rangle\), nothing happens; if it is \(|1\rangle\), the unitary \(U\) is applied to the other system, the <strong>target</strong>. The control itself is not changed on basis inputs. Because everything is linear, a control in superposition gives a superposition of “did nothing” and “did \(U\)”, which is how these gates entangle (Step 5).</p>
+
+<p class="part">The concrete case</p>
+<p>The controlled-NOT (\(CX\)) on two qubits, with the control on X and then on Y. Same idea, different matrix.</p>
+
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-label="Two CNOT circuits, Y on top as qubit 0 and X below as qubit 1. Left: control dot on X, target on Y, Qiskit cx(1,0); it exchanges ket 10 and ket 11. Right: control dot on Y, target on X, Qiskit cx(0,1); it exchanges ket 01 and ket 11.">
+  <text x="160" y="24" class="ts s-ink" font-size="15" font-weight="600" text-anchor="middle">control X, target Y</text>
+  <text x="480" y="24" class="ts s-ink" font-size="15" font-weight="600" text-anchor="middle">control Y, target X</text>
+  <!-- left -->
+  <text x="30" y="74" class="t s-muted" font-size="13">Y (q0)</text>
+  <text x="30" y="144" class="t s-muted" font-size="13">X (q1)</text>
+  <line x1="90" y1="70" x2="250" y2="70" class="l-ink" stroke-width="1.5"/>
+  <line x1="90" y1="140" x2="250" y2="140" class="l-ink" stroke-width="1.5"/>
+  <line x1="170" y1="70" x2="170" y2="140" class="l-ink" stroke-width="1.5"/>
+  <circle cx="170" cy="140" r="7" class="s-keep"/>
+  <circle cx="170" cy="70" r="13" class="l-other" stroke-width="2"/>
+  <line x1="157" y1="70" x2="183" y2="70" class="l-other" stroke-width="2"/>
+  <line x1="170" y1="57" x2="170" y2="83" class="l-other" stroke-width="2"/>
+  <text x="160" y="182" class="t s-gate" font-size="14" text-anchor="middle">Qiskit: qc.cx(1, 0)</text>
+  <text x="160" y="210" class="t s-ink" font-size="14" text-anchor="middle">|10⟩ ↔ |11⟩</text>
+  <text x="160" y="232" class="t s-muted" font-size="13" text-anchor="middle">|00⟩, |01⟩ unchanged</text>
+  <!-- right -->
+  <text x="350" y="74" class="t s-muted" font-size="13">Y (q0)</text>
+  <text x="350" y="144" class="t s-muted" font-size="13">X (q1)</text>
+  <line x1="410" y1="70" x2="570" y2="70" class="l-ink" stroke-width="1.5"/>
+  <line x1="410" y1="140" x2="570" y2="140" class="l-ink" stroke-width="1.5"/>
+  <line x1="490" y1="70" x2="490" y2="140" class="l-ink" stroke-width="1.5"/>
+  <circle cx="490" cy="70" r="7" class="s-keep"/>
+  <circle cx="490" cy="140" r="13" class="l-other" stroke-width="2"/>
+  <line x1="477" y1="140" x2="503" y2="140" class="l-other" stroke-width="2"/>
+  <line x1="490" y1="127" x2="490" y2="153" class="l-other" stroke-width="2"/>
+  <text x="480" y="182" class="t s-gate" font-size="14" text-anchor="middle">Qiskit: qc.cx(0, 1)</text>
+  <text x="480" y="210" class="t s-ink" font-size="14" text-anchor="middle">|01⟩ ↔ |11⟩</text>
+  <text x="480" y="232" class="t s-muted" font-size="13" text-anchor="middle">|00⟩, |10⟩ unchanged</text>
+  <line x1="320" y1="40" x2="320" y2="240" class="l-faint" stroke-width="1" stroke-dasharray="4 4"/>
+</svg>
+<figcaption>Teal dot: the control. Amber ⊕: the target (NOT). Wires drawn as Qiskit draws them, Y = qubit 0 on top. Qiskit's <code>cx(control, target)</code> takes qubit numbers, so “control X” is <code>cx(1, 0)</code>.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>Let Q be a qubit (the control) and R any system (the target), and \(U\) a unitary on R. With the control on the <strong>left</strong> (Q = X):</p>
+<div class="math-scroll">\[ CU = |0\rangle\langle 0|\otimes I_{\mathsf R} + |1\rangle\langle 1|\otimes U = \begin{pmatrix} I & 0\\ 0 & U\end{pmatrix}. \]</div>
+<p>With the control on the <strong>right</strong> (control Y, target X), the projections move to the right-hand factor:</p>
+<div class="math-scroll">\[ C'U = I\otimes|0\rangle\langle 0| + U\otimes|1\rangle\langle 1| . \]</div>
+<p>Here \(|0\rangle\langle 0|\) and \(|1\rangle\langle 1|\) are the projections onto “control is 0” and “control is 1”.</p>
+
+<p class="part">Derivation</p>
+<h3>1. Action on basis kets (control X)</h3>
+<p>On \(|0\rangle|b\rangle\): the first term gives \(|0\rangle\langle0|0\rangle\otimes I|b\rangle = |0\rangle|b\rangle\); the second gives \(|1\rangle\langle1|0\rangle\otimes U|b\rangle = 0\). On \(|1\rangle|b\rangle\) the roles flip, giving \(|1\rangle\otimes U|b\rangle\). So rows and columns 00, 01 hold \(I\), and 10, 11 hold \(U\): the block form above.</p>
+<h3>2. The three standard examples, both ways round</h3>
+<div class="tbl"><table>
+<tr><th>gate</th><th>control X (left): <code>(1, 0)</code></th><th>control Y (right): <code>(0, 1)</code></th></tr>
+<tr><td>\(CX\)</td><td>\(\begin{pmatrix}1&0&0&0\\0&1&0&0\\0&0&0&1\\0&0&1&0\end{pmatrix}\)</td><td>\(\begin{pmatrix}1&0&0&0\\0&0&0&1\\0&0&1&0\\0&1&0&0\end{pmatrix}\)</td></tr>
+<tr><td>\(CZ\)</td><td>\(\begin{pmatrix}1&0&0&0\\0&1&0&0\\0&0&1&0\\0&0&0&-1\end{pmatrix}\)</td><td>the same matrix</td></tr>
+<tr><td>\(CH\)</td><td>\(\begin{pmatrix}1&0&0&0\\0&1&0&0\\0&0&\frac{1}{\sqrt2}&\frac{1}{\sqrt2}\\0&0&\frac{1}{\sqrt2}&-\frac{1}{\sqrt2}\end{pmatrix}\)</td><td>\(\begin{pmatrix}1&0&0&0\\0&\frac{1}{\sqrt2}&0&\frac{1}{\sqrt2}\\0&0&1&0\\0&\frac{1}{\sqrt2}&0&-\frac{1}{\sqrt2}\end{pmatrix}\)</td></tr>
+</table></div>
+<p>How to get the right-hand column: with control Y, the kets with \(y = 0\) (\(|00\rangle, |10\rangle\)) are untouched, and \(U\) acts on X within the pair with \(y = 1\), \(\{|01\rangle, |11\rangle\}\). For \(CX\) that exchanges \(|01\rangle\) and \(|11\rangle\). For \(CH\): \(|01\rangle\mapsto\tfrac1{\sqrt2}(|01\rangle + |11\rangle)\) and \(|11\rangle\mapsto\tfrac1{\sqrt2}(|01\rangle - |11\rangle)\), which are columns 01 and 11.</p>
+<h3>3. Why \(CZ\) does not care which qubit is the control</h3>
+<p>\(CZ\) only multiplies \(|11\rangle\) by \(-1\): with control X it flips the sign of \(|1\rangle|1\rangle\) (target \(Z|1\rangle = -|1\rangle\)); with control Y the same single ket gets the sign. “Both are 1” is symmetric, so the two matrices are equal.</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Unitary: \(CU^\dagger CU = |0\rangle\langle0|\otimes I + |1\rangle\langle1|\otimes U^\dagger U = (|0\rangle\langle0| + |1\rangle\langle1|)\otimes I = I\) (cross terms vanish because \(\langle0|1\rangle = 0\)).</li>
+  <li>Control-Y \(CX\) on \(|11\rangle\): control \(y=1\), so flip X: \(|01\rangle\). Column 11 of the right-hand \(CX\) has its 1 in row 01. ✓</li>
+  <li>The code builds every matrix in the table from the formula with <code>np.kron</code> and confirms it equals Qiskit's <code>cx</code>, <code>cz</code>, <code>ch</code> with qubits <code>(1, 0)</code> and <code>(0, 1)</code>.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>The source writes \(CX\) with the left qubit as control; Qiskit's most common call <code>cx(0, 1)</code> has the <em>right</em> qubit (qubit 0) as control. Same gate on the circuit, different matrix in the \(|x\,y\rangle\) basis: always say which qubit is the control. Larger examples follow the same pattern: the Fredkin gate \(\mathrm{CSWAP}\) (\(U\) = SWAP on two target qubits; Lesson 03 uses it to carry out a measurement) and the Toffoli gate \(CCX = (|00\rangle\langle00| + |01\rangle\langle01| + |10\rangle\langle10|)\otimes I + |11\rangle\langle11|\otimes X\), which needs both controls to be 1.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: \(CU = |0\rangle\langle0|\otimes I + |1\rangle\langle1|\otimes U\) applies \(U\) exactly when the control is 1; moving the control to the other qubit moves the projections to the other factor and changes the matrix (except for the symmetric \(CZ\)).</p>
+
+<div class="checkpoint" data-answer="11" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>In Qiskit, the circuit <code>qc.cx(0, 1)</code> acts on the input \(|01\rangle\) (that is, \(x = 0\), \(y = 1\)). The output is a single basis ket \(|x\,y\rangle\): type its two bits.</p>
+  <div class="cp-controls">
+    <label>|x y⟩ = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 10"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(|11\rangle\).</strong></p>
+    <p><code>cx(0, 1)</code>: control is qubit 0 = Y, target is qubit 1 = X. In \(|01\rangle\) the control \(y = 1\), so X is flipped from 0 to 1: \(|01\rangle\mapsto|11\rangle\). This matches column 01 of the control-Y \(CX\) matrix, whose 1 is in row 11.</p>
+    <p>If you answered \(|01\rangle\) (nothing happens), you read qubit 0 as the left symbol: with control X, \(x = 0\), and the gate would indeed do nothing. That is the source's \(CX\), which in Qiskit is <code>cx(1, 0)</code>.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 4</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson02_colab.py</code>; this sitting alone is <code>code_sections/sitting5.py</code> after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 4: Controlled-unitary operations&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">s5_ctrl_left</span><span class="p">(</span><span class="n">U</span><span class="p">):</span>
+    <span class="c1"># control X (left):  |0&gt;&lt;0| ⊗ I + |1&gt;&lt;1| ⊗ U</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">s5_P0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">s5_P1</span><span class="p">,</span> <span class="n">U</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">s5_ctrl_right</span><span class="p">(</span><span class="n">U</span><span class="p">):</span>
+    <span class="c1"># control Y (right): I ⊗ |0&gt;&lt;0| + U ⊗ |1&gt;&lt;1|</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">s5_P0</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="n">s5_P1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">s5_name</span><span class="p">,</span> <span class="n">s5_U1</span><span class="p">,</span> <span class="n">s5_gate</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;X&quot;</span><span class="p">,</span> <span class="n">s5_X</span><span class="p">,</span> <span class="s2">&quot;cx&quot;</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;Z&quot;</span><span class="p">,</span> <span class="n">s5_Z</span><span class="p">,</span> <span class="s2">&quot;cz&quot;</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;H&quot;</span><span class="p">,</span> <span class="n">s5_H</span><span class="p">,</span> <span class="s2">&quot;ch&quot;</span><span class="p">)]:</span>
+    <span class="n">s5_a</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">s5_a</span><span class="p">,</span> <span class="n">s5_gate</span><span class="p">)(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>   <span class="c1"># control q1 = X</span>
+    <span class="n">s5_b</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">s5_b</span><span class="p">,</span> <span class="n">s5_gate</span><span class="p">)(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>   <span class="c1"># control q0 = Y</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;C</span><span class="si">{</span><span class="n">s5_name</span><span class="si">}</span><span class="s2">, control X:  </span><span class="si">{</span><span class="n">s5_gate</span><span class="si">}</span><span class="s2">(1,0) matches formula ?&quot;</span><span class="p">,</span>
+          <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_a</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_U1</span><span class="p">)))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;C</span><span class="si">{</span><span class="n">s5_name</span><span class="si">}</span><span class="s2">, control Y:  </span><span class="si">{</span><span class="n">s5_gate</span><span class="si">}</span><span class="s2">(0,1) matches formula ?&quot;</span><span class="p">,</span>
+          <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_b</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">s5_ctrl_right</span><span class="p">(</span><span class="n">s5_U1</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CX, control X:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_X</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CX, control Y  (= Qiskit cx(0,1)):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">s5_ctrl_right</span><span class="p">(</span><span class="n">s5_X</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CZ the same both ways ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_Z</span><span class="p">),</span> <span class="n">s5_ctrl_right</span><span class="p">(</span><span class="n">s5_Z</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CH, control X:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_H</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mi">0</span><span class="p">)</span>
+<span class="n">s5_qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span> <span class="n">s5_qc</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">s5_out</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s2">&quot;01&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">s5_qc</span><span class="p">)</span>     <span class="c1"># Y = 1 is the control</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Qiskit cx(0,1) on |01&gt;:&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_out</span><span class="o">.</span><span class="n">data</span><span class="p">),</span> <span class="s2">&quot; = |11&gt;&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+
+============================================================
+Step 4: Controlled-unitary operations
+============================================================
+CX, control X:  cx(1,0) matches formula ? True
+CX, control Y:  cx(0,1) matches formula ? True
+CZ, control X:  cz(1,0) matches formula ? True
+CZ, control Y:  cz(0,1) matches formula ? True
+CH, control X:  ch(1,0) matches formula ? True
+CH, control Y:  ch(0,1) matches formula ? True
+CX, control X:
+ [[1 0 0 0]
+ [0 1 0 0]
+ [0 0 0 1]
+ [0 0 1 0]]
+CX, control Y  (= Qiskit cx(0,1)):
+ [[1 0 0 0]
+ [0 0 0 1]
+ [0 0 1 0]
+ [0 1 0 0]]
+CZ the same both ways ? True
+CH, control X:
+ [[ 1.      0.      0.      0.    ]
+ [ 0.      1.      0.      0.    ]
+ [ 0.      0.      0.7071  0.7071]
+ [ 0.      0.      0.7071 -0.7071]]
+Qiskit cx(0,1) on |01&gt;: [0. 0. 0. 1.]  = |11&gt;
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-5" aria-labelledby="h-step-5">
+<div class="progress"><span class="plabel">Step 5 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-5" tabindex="-1">Step 5: Building entanglement with a unitary</h2>
+
+<p class="part">Intuition</p>
+<p>Sitting 3 found the Bell state \(|\Phi^+\rangle\) and showed it is not a product state. How would we ever make one, starting from \(|00\rangle\)? Local gates (\(U\otimes V\)) cannot: they turn a product into a product. A controlled gate can: if the control is in superposition, the target is flipped in one branch and not in the other, so the two qubits' values become correlated in a way no product state allows.</p>
+
+<p class="part">The concrete case</p>
+<figure>
+<svg viewBox="0 0 640 250" role="img" aria-label="Build-up of the Bell circuit: wires Y on top and X below, both starting in ket 0. H on X, then CNOT with control X and target Y. Under the circuit, the state after each stage: ket 00; then ket plus ket 0 equals ket 00 plus ket 10 over root 2; then a question mark.">
+  <text x="20" y="54" class="t s-muted" font-size="13">Y (q0)</text>
+  <text x="20" y="114" class="t s-muted" font-size="13">X (q1)</text>
+  <text x="80" y="54" class="t s-ink" font-size="14">|0⟩</text>
+  <text x="80" y="114" class="t s-ink" font-size="14">|0⟩</text>
+  <line x1="108" y1="50" x2="560" y2="50" class="l-ink" stroke-width="1.5"/>
+  <line x1="108" y1="110" x2="560" y2="110" class="l-ink" stroke-width="1.5"/>
+  <rect x="222" y="92" width="36" height="36" rx="4" class="f-gate-soft"/>
+  <rect x="222" y="92" width="36" height="36" rx="4" class="l-gate" stroke-width="1.5"/>
+  <text x="240" y="116" class="t s-gate" font-size="16" text-anchor="middle">H</text>
+  <line x1="400" y1="50" x2="400" y2="110" class="l-ink" stroke-width="1.5"/>
+  <circle cx="400" cy="110" r="7" class="s-keep"/>
+  <circle cx="400" cy="50" r="13" class="l-other" stroke-width="2"/>
+  <line x1="387" y1="50" x2="413" y2="50" class="l-other" stroke-width="2"/>
+  <line x1="400" y1="37" x2="400" y2="63" class="l-other" stroke-width="2"/>
+  <!-- slices -->
+  <line x1="160" y1="26" x2="160" y2="140" class="l-muted" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="320" y1="26" x2="320" y2="140" class="l-muted" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="480" y1="26" x2="480" y2="140" class="l-muted" stroke-width="1" stroke-dasharray="3 4"/>
+  <text x="160" y="20" class="ts s-muted" font-size="12" text-anchor="middle">(1)</text>
+  <text x="320" y="20" class="ts s-muted" font-size="12" text-anchor="middle">(2)</text>
+  <text x="480" y="20" class="ts s-muted" font-size="12" text-anchor="middle">(3)</text>
+  <!-- rows -->
+  <text x="20" y="176" class="ts s-muted" font-size="13">(1)</text>
+  <text x="56" y="176" class="t s-ink" font-size="14">|00⟩    product</text>
+  <text x="20" y="204" class="ts s-muted" font-size="13">(2)</text>
+  <text x="56" y="204" class="t s-ink" font-size="14">(H⊗I)|00⟩ = |+⟩|0⟩ = (|00⟩ + |10⟩)/√2    product</text>
+  <text x="20" y="232" class="ts s-muted" font-size="13">(3)</text>
+  <text x="56" y="232" class="t s-other" font-size="14" font-weight="700">CX|+⟩|0⟩ = ?</text>
+</svg>
+<figcaption>One row per time slice (dashed lines). Teal dot: control on X; amber ⊕: target Y; in Qiskit this is <code>qc.h(1); qc.cx(1, 0)</code>. The last row is the checkpoint.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>A state of \((\mathsf X,\mathsf Y)\) is a <strong>product state</strong> if it equals \(|\phi\rangle\otimes|\psi\rangle\), and <strong>entangled</strong> otherwise (Sitting 3). For two qubits with amplitudes \(a_{xy}\), it is a product exactly when \(a_{00}a_{11} - a_{01}a_{10} = 0\). Call a unitary <strong>local</strong> if it has the form \(U\otimes V\). Below, \(CX\) means the control-X version, \(|0\rangle\langle0|\otimes I + |1\rangle\langle1|\otimes X\).</p>
+
+<p class="part">Derivation</p>
+<h3>1. Local unitaries cannot entangle</h3>
+<p>By Step 2, \((U\otimes V)(|\phi\rangle\otimes|\psi\rangle) = U|\phi\rangle\otimes V|\psi\rangle\): a product of the two new vectors. Product in, product out, every time.</p>
+<h3>2. CX on a general control state</h3>
+<ol>
+  <li>Let X hold \(\alpha|0\rangle + \beta|1\rangle\) and Y hold \(|0\rangle\): the input is \(\alpha|00\rangle + \beta|10\rangle\), a product state.</li>
+  <li>\(CX\) is linear, so apply it term by term. \(|00\rangle\): control 0, unchanged. \(|10\rangle\): control 1, Y flipped to 1, giving \(|11\rangle\).</li>
+  <li>Result: \(CX(\alpha|0\rangle + \beta|1\rangle)|0\rangle = \alpha|00\rangle + \beta|11\rangle\).</li>
+  <li>The amplitude test: \(a_{00}a_{11} - a_{01}a_{10} = \alpha\beta - 0\cdot 0 = \alpha\beta\). This is nonzero whenever both \(\alpha\) and \(\beta\) are nonzero, so the output is entangled whenever the control is in a genuine superposition.</li>
+</ol>
+<h3>3. So CX is not local</h3>
+<p>If \(CX\) were \(U\otimes V\), step 1 would make every output a product state. Step 2 produced an entangled output from a product input. So \(CX\) is not of the form \(U\otimes V\), just as the source states.</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>\(\alpha = 1, \beta = 0\): input \(|00\rangle\), output \(|00\rangle\); \(\alpha\beta = 0\), product. ✓ (control 0, nothing happens)</li>
+  <li>\(\alpha = 0, \beta = 1\): input \(|10\rangle\), output \(|11\rangle\); \(\alpha\beta = 0\), product. ✓ (a classical bit copy)</li>
+  <li>Normalization: \(|\alpha|^2 + |\beta|^2\) is the same before and after, because \(CX\) only relabels \(|10\rangle\) as \(|11\rangle\).</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>This two-gate circuit (Hadamard, then CNOT) is the standard way to prepare a Bell pair on hardware, and the reason controlled gates are essential: with local gates alone, two qubits that start unentangled stay unentangled. In Qiskit the usual form is <code>qc.h(0); qc.cx(0, 1)</code>, with Y in the control role instead; because \(|\Phi^+\rangle\) is symmetric under SWAP, it gives the same state. The control must be the qubit that was put in superposition: <code>qc.cx(0, 1)</code> applied to \(|+\rangle|0\rangle\) (control Y = 0) does nothing.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: local unitaries map product states to product states, so entanglement needs a non-local unitary; \(CX\) with its control in superposition, \(\alpha|00\rangle + \beta|11\rangle\), is the simplest one.</p>
+
+<div class="checkpoint" data-answer="0.70710678" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>With the control on X, compute \(CX\,(|+\rangle\otimes|0\rangle)\), row (3) of the figure. What is the amplitude of \(|11\rangle\)? Is the result entangled?</p>
+  <div class="cp-controls">
+    <label>amplitude of |11⟩ = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1/√2"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(1/\sqrt2 \approx 0.7071\); the result is the Bell state \(|\Phi^+\rangle\), which is entangled.</strong></p>
+    <div class="math-scroll">\[ CX\,|+\rangle|0\rangle = \tfrac{1}{\sqrt2}\big(CX|00\rangle + CX|10\rangle\big) = \tfrac{1}{\sqrt2}\big(|00\rangle + |11\rangle\big) = |\Phi^+\rangle . \]</div>
+    <p>This is the general formula with \(\alpha = \beta = \tfrac1{\sqrt2}\). Amplitude test: \(a_{00}a_{11} - a_{01}a_{10} = \tfrac12 - 0 = \tfrac12 \neq 0\), so it is entangled. Measuring both qubits now gives 00 or 11, each with probability \(\tfrac12\), never 01 or 10 (Sitting 4).</p>
+    <figure>
+<svg viewBox="0 0 640 120" role="img" aria-label="The three rows completed: ket 00, product; ket plus ket 0 equals ket 00 plus ket 10 over root 2, product; CX gives ket 00 plus ket 11 over root 2, the Bell state Phi plus, entangled.">
+  <text x="20" y="30" class="ts s-muted" font-size="13">(1)</text>
+  <text x="56" y="30" class="t s-ink" font-size="14">|00⟩    product</text>
+  <text x="20" y="62" class="ts s-muted" font-size="13">(2)</text>
+  <text x="56" y="62" class="t s-ink" font-size="14">(|00⟩ + |10⟩)/√2 = |+⟩|0⟩    product</text>
+  <text x="20" y="94" class="ts s-muted" font-size="13">(3)</text>
+  <text x="56" y="94" class="t s-keep" font-size="14" font-weight="700">(|00⟩ + |11⟩)/√2 = |Φ⁺⟩    entangled</text>
+  <text x="56" y="114" class="ts s-muted" font-size="12">the |10⟩ term moved to |11⟩: Y now copies X in each branch</text>
+</svg>
+<figcaption>The completed build-up. Only the last gate, the non-local \(CX\), changed “product” to “entangled”.</figcaption>
+    </figure>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 5</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson02_colab.py</code>; this sitting alone is <code>code_sections/sitting5.py</code> after <code>setup.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 5: Building entanglement with a unitary&quot;</span><span class="p">)</span>
+<span class="n">s5_qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">s5_qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>          <span class="c1"># H on X (qubit 1): |00&gt; -&gt; |+&gt;|0&gt;</span>
+<span class="n">s5_qc</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>      <span class="c1"># control X (qubit 1), target Y (qubit 0)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">s5_qc</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="n">output</span><span class="o">=</span><span class="s2">&quot;text&quot;</span><span class="p">))</span>
+<span class="n">s5_in</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s2">&quot;+0&quot;</span><span class="p">)</span>             <span class="c1"># |+&gt; ⊗ |0&gt;</span>
+<span class="n">s5_bell</span> <span class="o">=</span> <span class="n">s5_in</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_X</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CX(control X)|+&gt;|0&gt; =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_bell</span><span class="o">.</span><span class="n">data</span><span class="p">))</span>
+<span class="n">display</span><span class="p">(</span><span class="n">s5_bell</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s2">&quot;latex&quot;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;same as the circuit from |00&gt; ?&quot;</span><span class="p">,</span> <span class="n">s5_bell</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s2">&quot;00&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">s5_qc</span><span class="p">)))</span>
+<span class="n">s5_a</span> <span class="o">=</span> <span class="n">s5_bell</span><span class="o">.</span><span class="n">data</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;a00·a11 - a01·a10 =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">s5_a</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">-</span> <span class="n">s5_a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">s5_a</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+      <span class="s2">&quot;(nonzero, so entangled)&quot;</span><span class="p">)</span>
+<span class="n">s5_qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span> <span class="n">s5_qc</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>              <span class="c1"># control Y instead</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;cx(0,1)|+&gt;|0&gt; =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_in</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">s5_qc</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">),</span> <span class="s2">&quot; (Y = 0: nothing happens)&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+
+============================================================
+Step 5: Building entanglement with a unitary
+============================================================
+          ┌───┐
+q_0: ─────┤ X ├
+     ┌───┐└─┬─┘
+q_1: ┤ H ├──■──
+     └───┘     
+CX(control X)|+&gt;|0&gt; = [0.7071 0.     0.     0.7071]
+</pre><div class="out out-math">\[\frac{\sqrt{2}}{2} |00\rangle+\frac{\sqrt{2}}{2} |11\rangle\]</div><pre class="out">
+same as the circuit from |00&gt; ? True
+a00·a11 - a01·a10 = 0.5 (nonzero, so entangled)
+cx(0,1)|+&gt;|0&gt; = [0.7071 0.     0.7071 0.    ]  (Y = 0: nothing happens)
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="consolidation" aria-labelledby="h-consolidation">
+<div class="progress"><span class="plabel">Consolidation</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-consolidation" tabindex="-1">Consolidation</h2>
+
+<h3>Digest of the sitting</h3>
+<ul>
+  <li>An operation on \((\mathsf X,\mathsf Y)\) is any unitary indexed by \(\Sigma\times\Gamma\), rows and columns in the state-vector order; column \(ab\) is \(U|ab\rangle\).</li>
+  <li>Independent operations combine as \(U\otimes V\), which is unitary and acts factor by factor; “only on X” is \(U\otimes I\), “only on Y” is \(I\otimes U\). In Qiskit, X is qubit 1 and Y is qubit 0.</li>
+  <li>\(\mathrm{SWAP}|a\rangle|b\rangle = |b\rangle|a\rangle\): unitary, self-inverse, not a tensor product, and it never entangles.</li>
+  <li>\(CU = |0\rangle\langle0|\otimes I + |1\rangle\langle1|\otimes U\) (control X); control Y is \(I\otimes|0\rangle\langle0| + U\otimes|1\rangle\langle1|\). Qiskit's <code>cx(0, 1)</code> is the control-Y one. \(CZ\) is the same both ways.</li>
+  <li>Local unitaries keep product states product; \(CX(\alpha|0\rangle + \beta|1\rangle)|0\rangle = \alpha|00\rangle + \beta|11\rangle\) creates entanglement.</li>
+</ul>
+<p><strong>The distinction to keep:</strong> “not of the form \(U\otimes V\)” (SWAP, CX) is weaker than “creates entanglement” (CX, not SWAP).</p>
+
+<h3>Lesson 02 in one picture</h3>
+<figure>
+<svg viewBox="0 0 660 330" role="img" aria-label="Map of Lesson 02. Classical row: Sitting 1 classical states, then Sitting 2 classical measurements and operations. Quantum row: Sitting 3 quantum states, Sitting 4 quantum measurements, Sitting 5 unitary operations, highlighted as this sitting. A common thread: tensor products describe independence in every sitting; correlation and entanglement are what tensor products cannot describe.">
+  <text x="20" y="30" class="ts s-muted" font-size="13" font-weight="600">CLASSICAL</text>
+  <text x="20" y="160" class="ts s-muted" font-size="13" font-weight="600">QUANTUM</text>
+  <!-- classical row -->
+  <rect x="20" y="42" width="290" height="80" rx="8" class="f-panel"/>
+  <rect x="20" y="42" width="290" height="80" rx="8" class="l-faint" stroke-width="1.5"/>
+  <text x="34" y="66" class="ts s-ink" font-size="14" font-weight="600">1. Classical states</text>
+  <text x="34" y="88" class="ts s-muted" font-size="12.5">Σ×Γ, probability vectors,</text>
+  <text x="34" y="106" class="ts s-muted" font-size="12.5">independence = p ⊗ q</text>
+  <rect x="350" y="42" width="290" height="80" rx="8" class="f-panel"/>
+  <rect x="350" y="42" width="290" height="80" rx="8" class="l-faint" stroke-width="1.5"/>
+  <text x="364" y="66" class="ts s-ink" font-size="14" font-weight="600">2. Measurements and operations</text>
+  <text x="364" y="88" class="ts s-muted" font-size="12.5">marginals and conditionals,</text>
+  <text x="364" y="106" class="ts s-muted" font-size="12.5">independent operations = M ⊗ N</text>
+  <line x1="310" y1="82" x2="346" y2="82" class="l-muted" stroke-width="1.5"/>
+  <path d="M340 77 L347 82 L340 87" class="l-muted" stroke-width="1.5"/>
+  <!-- quantum row -->
+  <rect x="20" y="172" width="200" height="96" rx="8" class="f-panel"/>
+  <rect x="20" y="172" width="200" height="96" rx="8" class="l-faint" stroke-width="1.5"/>
+  <text x="32" y="196" class="ts s-ink" font-size="14" font-weight="600">3. Quantum states</text>
+  <text x="32" y="218" class="ts s-muted" font-size="12.5">|φ⟩⊗|ψ⟩, entanglement,</text>
+  <text x="32" y="236" class="ts s-muted" font-size="12.5">Bell, GHZ, W states</text>
+  <rect x="240" y="172" width="190" height="96" rx="8" class="f-panel"/>
+  <rect x="240" y="172" width="190" height="96" rx="8" class="l-faint" stroke-width="1.5"/>
+  <text x="252" y="196" class="ts s-ink" font-size="14" font-weight="600">4. Measurements</text>
+  <text x="252" y="218" class="ts s-muted" font-size="12.5">all systems or one;</text>
+  <text x="252" y="236" class="ts s-muted" font-size="12.5">state left behind</text>
+  <rect x="450" y="172" width="190" height="96" rx="8" class="f-keep-soft"/>
+  <rect x="450" y="172" width="190" height="96" rx="8" class="l-keep" stroke-width="2"/>
+  <text x="462" y="196" class="ts s-keep" font-size="14" font-weight="700">5. Unitary operations</text>
+  <text x="462" y="218" class="ts s-ink" font-size="12.5">U⊗V, SWAP, CU;</text>
+  <text x="462" y="236" class="ts s-ink" font-size="12.5">CX makes entanglement</text>
+  <text x="462" y="256" class="ts s-keep" font-size="11.5">(this sitting)</text>
+  <line x1="220" y1="220" x2="236" y2="220" class="l-muted" stroke-width="1.5"/>
+  <path d="M230 215 L237 220 L230 225" class="l-muted" stroke-width="1.5"/>
+  <line x1="430" y1="220" x2="446" y2="220" class="l-muted" stroke-width="1.5"/>
+  <path d="M440 215 L447 220 L440 225" class="l-muted" stroke-width="1.5"/>
+  <!-- vertical analogies -->
+  <line x1="120" y1="122" x2="120" y2="168" class="l-gate" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="495" y1="122" x2="495" y2="168" class="l-gate" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="128" y="150" class="ts s-gate" font-size="12">vectors → amplitudes</text>
+  <text x="503" y="150" class="ts s-gate" font-size="12">stochastic → unitary</text>
+  <!-- thread -->
+  <text x="20" y="298" class="ts s-ink" font-size="13">Thread: the tensor product describes independence everywhere;</text>
+  <text x="20" y="318" class="ts s-ink" font-size="13">what it cannot describe is correlation (classical) or entanglement (quantum).</text>
+</svg>
+<figcaption>Top row: the classical story (Sittings 1 and 2). Bottom row: the quantum story (Sittings 3, 4 and 5). Blue dashed lines: the same idea in both settings. Teal: where this sitting sits.</figcaption>
+</figure>
+
+<h3>Check questions</h3>
+<p>Work them by hand first. The code below has matching fill-in variables (<code>my_5a</code>, <code>my_5b</code>, <code>my_5c</code>).</p>
+<ol type="a">
+  <li>In Qiskit, <code>qc = QuantumCircuit(2); qc.h(1); qc.x(0)</code> acts on \(|00\rangle\). Give the final state as 4 amplitudes \([a_{00}, a_{01}, a_{10}, a_{11}]\).</li>
+  <li>Apply \(CZ\) to \(|+\rangle\otimes|+\rangle\). Give the 4 amplitudes. Is the result entangled?</li>
+  <li>True or False: \(CX_{\mathsf X\to\mathsf Y}\;CX_{\mathsf Y\to\mathsf X}\;CX_{\mathsf X\to\mathsf Y} = \mathrm{SWAP}\), where \(CX_{\mathsf X\to\mathsf Y}\) has control X and target Y, and \(CX_{\mathsf Y\to\mathsf X}\) the reverse.</li>
+</ol>
+
+<details>
+  <summary>Answer key (open after trying)</summary>
+  <h3>(a) \([0,\ 0.7071,\ 0,\ 0.7071]\), i.e. \(|+\rangle\otimes|1\rangle\)</h3>
+  <p><code>h(1)</code> acts on qubit 1 = X; <code>x(0)</code> acts on qubit 0 = Y. Together that is \(H\otimes X\):</p>
+  <div class="math-scroll">\[ (H\otimes X)|00\rangle = H|0\rangle\otimes X|0\rangle = |+\rangle\otimes|1\rangle = \tfrac{1}{\sqrt2}\big(|01\rangle + |11\rangle\big). \]</div>
+  <p>If you got \(\tfrac1{\sqrt2}(|10\rangle + |11\rangle)\), you put the Hadamard on Y and the NOT on X: the Qiskit numbering was read left to right. (A global phase, such as an overall minus sign, would also be accepted.)</p>
+
+  <h3>(b) \([\tfrac12, \tfrac12, \tfrac12, -\tfrac12]\); entangled</h3>
+  <p>\(|+\rangle|+\rangle = \tfrac12(|00\rangle + |01\rangle + |10\rangle + |11\rangle)\). \(CZ\) multiplies only \(|11\rangle\) by \(-1\) (and it does not matter which qubit is the control):</p>
+  <div class="math-scroll">\[ CZ\,|+\rangle|+\rangle = \tfrac12\big(|00\rangle + |01\rangle + |10\rangle - |11\rangle\big). \]</div>
+  <p>Amplitude test: \(a_{00}a_{11} - a_{01}a_{10} = \tfrac12\cdot(-\tfrac12) - \tfrac12\cdot\tfrac12 = -\tfrac12 \neq 0\), so it is entangled. A gate that only changes a sign has created entanglement, because \(CZ\) is not local.</p>
+
+  <h3>(c) True</h3>
+  <p>Track each basis ket through the three gates (rightmost first; here the order makes no difference because the product is the same read either way):</p>
+  <div class="tbl"><table>
+    <tr><th>input</th><th>after \(CX_{\mathsf X\to\mathsf Y}\)</th><th>after \(CX_{\mathsf Y\to\mathsf X}\)</th><th>after \(CX_{\mathsf X\to\mathsf Y}\)</th></tr>
+    <tr><td>\(|00\rangle\)</td><td>\(|00\rangle\)</td><td>\(|00\rangle\)</td><td>\(|00\rangle\)</td></tr>
+    <tr><td>\(|01\rangle\)</td><td>\(|01\rangle\)</td><td>\(|11\rangle\)</td><td>\(|10\rangle\)</td></tr>
+    <tr><td>\(|10\rangle\)</td><td>\(|11\rangle\)</td><td>\(|01\rangle\)</td><td>\(|01\rangle\)</td></tr>
+    <tr><td>\(|11\rangle\)</td><td>\(|10\rangle\)</td><td>\(|10\rangle\)</td><td>\(|11\rangle\)</td></tr>
+  </table></div>
+  <p>Every \(|ab\rangle\) ends as \(|ba\rangle\), and a linear map is fixed by what it does to a basis, so the product is SWAP. In Qiskit: <code>qc.cx(1, 0); qc.cx(0, 1); qc.cx(1, 0)</code>. Three CNOTs, each able to entangle, combine into a gate that never entangles.</p>
+</details>
+
+<details class="codeblock" open><summary><span class="code-tag">Python</span> Check questions in code (fill in your answers, then run)</summary><p class="code-note">Replace each <code>None</code> with your answer (amplitude lists such as <code>[0.5, 0.5, 0.5, -0.5]</code>, <code>True</code>/<code>False</code>; write i as <code>1j</code>) and run. Set the <code>SHOW_ANSWERS_5</code> switch to <code>True</code> to print the key.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Checking your sitting 5 answers&quot;</span><span class="p">)</span>
+<span class="c1"># (a) Qiskit: qc.h(1); qc.x(0) on |00&gt;. Final state as [a00, a01, a10, a11].</span>
+<span class="n">my_5a</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="c1"># (b) CZ applied to |+&gt;|+&gt;. Final state as [a00, a01, a10, a11].</span>
+<span class="n">my_5b</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="c1"># (c) True or False: CX(control X) · CX(control Y) · CX(control X) = SWAP.</span>
+<span class="n">my_5c</span> <span class="o">=</span> <span class="kc">None</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s5_same_up_to_phase</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">):</span>
+    <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">u</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">v</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">u</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-9</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">u</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">u</span><span class="p">),</span> <span class="n">v</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">)))</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-3</span> \
+        <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">u</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-2</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">s5_report</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">mine</span><span class="p">,</span> <span class="n">ok</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">mine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">&quot;: not answered&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">&quot;:&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+
+<span class="n">s5_key_a</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s2">&quot;00&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_H</span><span class="p">)</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">s5_X</span><span class="p">)))</span><span class="o">.</span><span class="n">data</span>
+<span class="n">s5_key_b</span> <span class="o">=</span> <span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_Z</span><span class="p">)</span> <span class="o">@</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s2">&quot;++&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
+<span class="n">s5_key_c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_X</span><span class="p">)</span> <span class="o">@</span> <span class="n">s5_ctrl_right</span><span class="p">(</span><span class="n">s5_X</span><span class="p">)</span> <span class="o">@</span> <span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_X</span><span class="p">),</span> <span class="n">s5_SWAP</span><span class="p">)</span>
+<span class="n">s5_report</span><span class="p">(</span><span class="s2">&quot;(a)&quot;</span><span class="p">,</span> <span class="n">my_5a</span><span class="p">,</span> <span class="n">my_5a</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">s5_same_up_to_phase</span><span class="p">(</span><span class="n">my_5a</span><span class="p">,</span> <span class="n">s5_key_a</span><span class="p">))</span>
+<span class="n">s5_report</span><span class="p">(</span><span class="s2">&quot;(b)&quot;</span><span class="p">,</span> <span class="n">my_5b</span><span class="p">,</span> <span class="n">my_5b</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">s5_same_up_to_phase</span><span class="p">(</span><span class="n">my_5b</span><span class="p">,</span> <span class="n">s5_key_b</span><span class="p">))</span>
+<span class="n">s5_report</span><span class="p">(</span><span class="s2">&quot;(c)&quot;</span><span class="p">,</span> <span class="n">my_5c</span><span class="p">,</span> <span class="n">my_5c</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="n">my_5c</span><span class="p">)</span> <span class="o">==</span> <span class="nb">bool</span><span class="p">(</span><span class="n">s5_key_c</span><span class="p">)</span>
+          <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">my_5c</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">)))</span>
+
+<span class="n">SHOW_ANSWERS_5</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="k">if</span> <span class="n">SHOW_ANSWERS_5</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">(a) h(1) acts on X, x(0) acts on Y: (H⊗X)|00&gt; = |+&gt;⊗|1&gt;&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_key_a</span><span class="p">),</span> <span class="s2">&quot; = (|01&gt; + |11&gt;)/√2&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) CZ flips the sign of |11&gt; only: (|00&gt;+|01&gt;+|10&gt;-|11&gt;)/2&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    =&quot;</span><span class="p">,</span> <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_key_b</span><span class="p">),</span> <span class="s2">&quot;; a00·a11 - a01·a10 =&quot;</span><span class="p">,</span>
+          <span class="n">s5_amps</span><span class="p">(</span><span class="n">s5_key_b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">s5_key_b</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">-</span> <span class="n">s5_key_b</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">s5_key_b</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span> <span class="s2">&quot;(entangled)&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">s5_l</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;00&quot;</span><span class="p">,</span> <span class="s2">&quot;01&quot;</span><span class="p">,</span> <span class="s2">&quot;10&quot;</span><span class="p">,</span> <span class="s2">&quot;11&quot;</span><span class="p">]:</span>
+        <span class="n">s5_v</span> <span class="o">=</span> <span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_X</span><span class="p">)</span> <span class="o">@</span> <span class="n">s5_ctrl_right</span><span class="p">(</span><span class="n">s5_X</span><span class="p">)</span> <span class="o">@</span> <span class="n">s5_ctrl_left</span><span class="p">(</span><span class="n">s5_X</span><span class="p">)</span> <span class="o">@</span> <span class="n">s5_ket</span><span class="p">(</span><span class="n">s5_l</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;(c) |</span><span class="si">{</span><span class="n">s5_l</span><span class="si">}</span><span class="s2">&gt; -&gt;&quot;</span><span class="p">,</span> <span class="s2">&quot;|&quot;</span> <span class="o">+</span> <span class="nb">format</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">s5_v</span><span class="p">))),</span> <span class="s2">&quot;02b&quot;</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;&gt;&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    so the product is SWAP:&quot;</span><span class="p">,</span> <span class="n">s5_key_c</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+
+============================================================
+Checking your sitting 5 answers
+============================================================
+(a) : not answered
+(b) : not answered
+(c) : not answered
+</pre></details></details>
+
+<h3>Next</h3>
+<p><strong>Lesson 02 is complete.</strong> Next comes <strong>Lesson 03: quantum circuits</strong>, where the gates of this sitting become the building blocks of circuits, read wire by wire: <a href="https://setopy.github.io/qiskit-lesson03-course/">Lesson 03 course</a>. Its first sitting builds up to the Bell circuit of Step 5 and its four outputs.</p>
+
+<p class="sub" style="margin-top:36px;font-size:0.9rem">Source: J. Watrous, <em>Basics of Quantum Information</em>, Lesson 2 “Multiple systems”, sections “Unitary operations” to “Controlled-unitary operations” and “Qiskit implementation” (IBM Quantum Learning). Personal study notes in our own words; diagrams redrawn. Back to the <a href="index.html">Lesson 02 contents</a>.</p>
+</section>
+
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var panels = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+    if (panels.length < 2) return;
+    var LAST = panels.length - 1;            /* the consolidation panel */
+    var KEY = 'lesson02-sitting5-progress-v1';
+    var unlocked = 0, current = 0;           /* unlocked = highest panel index the learner may open */
+
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.u === 'number' && typeof saved.c === 'number') {
+        unlocked = Math.max(0, Math.min(LAST, Math.floor(saved.u)));
+        current = Math.max(0, Math.min(unlocked, Math.floor(saved.c)));
+      }
+    } catch (e) {}
+    function save() {
+      try { window.localStorage.setItem(KEY, JSON.stringify({ u: unlocked, c: current })); } catch (e) {}
+    }
+
+    /* small arithmetic parser: numbers, + - * /, parentheses, √ or sqrt */
+    function evaluate(raw) {
+      var s = String(raw).toLowerCase().replace(/[−–—]/g, '-').replace(/[×·]/g, '*')
+                         .replace(/sqrt/g, '√').replace(/\s+/g, '').replace(/°$/, '');
+      if (!s) return null;
+      var i = 0;
+      function peek() { return s.charAt(i); }
+      function num() {
+        var m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+        if (!m) throw new Error('bad');
+        i += m[0].length; return parseFloat(m[0]);
+      }
+      function factor() {
+        var c = peek();
+        if (c === '+') { i++; return factor(); }
+        if (c === '-') { i++; return -factor(); }
+        if (c === '√') { i++; return Math.sqrt(factor()); }
+        if (c === '(') { i++; var v = expr(); if (peek() !== ')') throw new Error('bad'); i++; return v; }
+        return num();
+      }
+      function term() {
+        var v = factor();
+        for (;;) {
+          var c = peek();
+          if (c === '*' || c === '/') { i++; var w = factor(); v = (c === '*') ? v * w : v / w; }
+          else if (c === '√' || c === '(') { v = v * factor(); }
+          else return v;
+        }
+      }
+      function expr() {
+        var v = term();
+        for (;;) {
+          var c = peek();
+          if (c === '+' || c === '-') { i++; var w = term(); v = (c === '+') ? v + w : v - w; }
+          else return v;
+        }
+      }
+      try { var v = expr(); return (i === s.length && isFinite(v)) ? v : null; } catch (e) { return null; }
+    }
+
+    /* progress dots and Back / Next controls in every panel */
+    panels.forEach(function (panel, idx) {
+      var dots = panel.querySelector('.dots');
+      if (dots) {
+        panels.forEach(function (_, j) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'dot' + (j === LAST ? ' final' : '');
+          b.setAttribute('data-go', String(j));
+          b.setAttribute('aria-label', j === LAST ? 'Consolidation' : 'Step ' + (j + 1));
+          b.addEventListener('click', function () { go(j, true); });
+          dots.appendChild(b);
+        });
+      }
+      var nav = document.createElement('div');
+      nav.className = 'stepnav';
+      nav.innerHTML = '<button type="button" class="btn quiet nav-back">← Back</button>' +
+                      '<span class="nav-status" aria-live="polite"></span>' +
+                      (idx < LAST ? '<button type="button" class="btn nav-next">' +
+                        (idx === LAST - 1 ? 'Go to consolidation →' : 'Next step →') + '</button>' : '');
+      panel.appendChild(nav);
+      nav.querySelector('.nav-back').addEventListener('click', function () { go(idx - 1, true); });
+      var nx = nav.querySelector('.nav-next');
+      if (nx) nx.addEventListener('click', function () { go(idx + 1, true); });
+    });
+
+    /* checkpoints: committing (a typed answer or "I've tried it") unlocks the next panel */
+    Array.prototype.slice.call(document.querySelectorAll('.checkpoint')).forEach(function (cp) {
+      var panel = cp.closest('section.step');
+      var idx = panels.indexOf(panel);
+      var input = cp.querySelector('.cp-input');
+      var fb = cp.querySelector('.cp-feedback');
+      var target = parseFloat(cp.getAttribute('data-answer'));
+      var tol = parseFloat(cp.getAttribute('data-tol') || '0.005');
+      var alts = (cp.getAttribute('data-alt') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      function say(text, cls) { fb.textContent = text; fb.className = 'cp-feedback' + (cls ? ' ' + cls : ''); }
+      cp.querySelector('.cp-check').addEventListener('click', function () {
+        var raw = input.value;
+        var key = raw.toLowerCase().replace(/\s+/g, '').replace(/−/g, '-');
+        var ok;
+        if (alts.indexOf(key) !== -1) { ok = true; }
+        else {
+          var v = evaluate(raw);
+          if (v === null) {
+            say('Type a number (for example 0.5, 1/2, -1 or (2+√3)/4), or press “I’ve tried it”.', '');
+            return;
+          }
+          ok = Math.abs(v - target) <= tol;
+        }
+        if (ok) say('Correct. Open the working below to compare your reasoning; the next step is now open.', 'ok');
+        else say('Not yet. Your answer is recorded and the next step is open, but first open the working below to see where it differs.', 'no');
+        commit(idx);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); cp.querySelector('.cp-check').click(); }
+      });
+      cp.querySelector('.cp-tried').addEventListener('click', function () {
+        say('Noted. Open the working below and compare it with what you wrote; the next step is now open.', '');
+        commit(idx);
+      });
+    });
+
+    function commit(idx) {
+      if (unlocked < idx + 1) unlocked = Math.min(LAST, idx + 1);
+      save(); render();
+    }
+
+    function go(j, user) {
+      if (j < 0 || j > unlocked || j > LAST) return;
+      current = j; save(); render();
+      if (user) {
+        var top = panels[j].getBoundingClientRect().top + window.pageYOffset - 8;
+        window.scrollTo(0, Math.max(0, top));
+        var h = panels[j].querySelector('h2');
+        if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+      }
+    }
+
+    function render() {
+      panels.forEach(function (panel, idx) {
+        panel.classList.toggle('is-current', idx === current);
+        Array.prototype.slice.call(panel.querySelectorAll('.dot')).forEach(function (d) {
+          var j = parseInt(d.getAttribute('data-go'), 10);
+          d.classList.toggle('is-here', j === current);
+          d.classList.toggle('is-open', j <= unlocked);
+          d.disabled = j > unlocked;
+          if (j === current) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+        });
+        var back = panel.querySelector('.nav-back');
+        if (back) back.disabled = idx === 0;
+        var nx = panel.querySelector('.nav-next');
+        if (nx) nx.disabled = idx >= unlocked;
+        var st = panel.querySelector('.nav-status');
+        if (st) {
+          st.textContent = (idx < LAST && idx >= unlocked)
+            ? 'Answer the checkpoint, or press “I’ve tried it”, to open the next step.'
+            : (idx === LAST ? 'All five steps done.' : '');
+        }
+      });
+    }
+
+    render();
+    root.classList.add('paced');
+  } catch (err) {
+    root.classList.remove('paced');   /* fall back to showing every step */
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>
