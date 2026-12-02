@@ -4,7 +4,7 @@ A slow, step-by-step study course in five sittings, following Lesson 2 "Multiple
 
 **Open the course:** https://setopy.github.io/qiskit-lesson02-course/
 
-Next lesson: [Lesson 03 course](https://setopy.github.io/qiskit-lesson03-course/).
+Previous lesson: [Lesson 01 course](https://setopy.github.io/qiskit-lesson01-course/). Next lesson: [Lesson 03 course](https://setopy.github.io/qiskit-lesson03-course/).
 
 ## How it works
 
